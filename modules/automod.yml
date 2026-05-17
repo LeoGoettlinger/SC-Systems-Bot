@@ -1,0 +1,5 @@
+enabled: true
+config:
+  anti_spam: true
+  anti_link: true
+  anti_mention: true

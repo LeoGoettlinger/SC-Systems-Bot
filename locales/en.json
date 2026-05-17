@@ -1,0 +1,15 @@
+{
+  "not_activated": "This server is not activated yet. An admin can use `/activate <key>`.",
+  "activated_ok": "Server activated successfully!",
+  "key_invalid": "Invalid activation key.",
+  "key_expired": "This key has expired.",
+  "key_limit": "This key reached its maximum server count.",
+  "key_disabled": "This key has been disabled.",
+  "key_policy": "Activation denied (Discord policy). See logs.",
+  "module_disabled": "Module **{module}** is disabled on this server.",
+  "prefix_disabled": "Prefix commands are disabled. Use `/prefix enable` and `/prefix set`.",
+  "admin_only": "Only available on the admin Discord.",
+  "no_permission": "No permission.",
+  "credits_title": "SC-Systems Bot – Credits",
+  "reminder_activate": "🔑 **SC-Systems Bot** is not activated yet. Use `/activate <key>` (free from SampleCraft)."
+}

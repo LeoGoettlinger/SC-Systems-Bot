@@ -1,0 +1,5 @@
+enabled: true
+config:
+  category_name: "Support"
+  support_role_name: "Support"
+  max_open_per_user: 1

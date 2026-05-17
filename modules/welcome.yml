@@ -1,0 +1,4 @@
+enabled: true
+config:
+  channel_id: null
+  message: "Welcome {user} to **{server}**!"

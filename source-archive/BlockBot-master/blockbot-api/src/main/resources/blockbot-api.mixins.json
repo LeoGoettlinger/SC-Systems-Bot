@@ -1,0 +1,20 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "io.github.quiltservertools.blockbotapi.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "MeCommandMixin",
+    "MixinPlayerAdvancementTracker",
+    "MixinServerPlayerEntity",
+    "PlayerManagerMixin",
+    "RandomCommandMixin",
+    "SayCommandMixin",
+    "ServerPlayNetworkHandlerMixin",
+    "TellRawCommandMixin"
+  ],
+  "server": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

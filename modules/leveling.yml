@@ -1,0 +1,6 @@
+enabled: true
+config:
+  xp_min: 15
+  xp_max: 25
+  cooldown_seconds: 60
+  level_up_message: true

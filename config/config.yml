@@ -1,0 +1,39 @@
+# SC-Systems Bot – Global configuration
+# Fill required fields before first start (setup_required becomes false automatically)
+
+setup_required: true
+
+bot:
+  name: "SC-Systems Bot"
+  description: "Ultimate Purpose Discord Bot! Made by SampleCraft!"
+  # Nickname applied on every guild where the bot has permission
+  nickname: "SC-Systems Bot"
+  avatar: "assets/avatar.png"
+  banner: "assets/banner.png"
+
+# Set before first start – admin commands only work on this guild
+admin:
+  guild_id: "YOUR_ADMIN_GUILD_ID"
+  # User IDs allowed to manage keys, modules, broadcast (comma-separated in env or list here)
+  user_ids: []
+  role_ids: []
+  broadcast_channel_id: "YOUR_SETUP_CHANNEL_ID"
+
+# Default language for new servers: de | en
+default_language: de
+
+# SQLite path (efficient for economy, tickets, leveling)
+database:
+  path: "data/sc-systems.db"
+
+# Key system – free activation only (Discord policy enforced in code)
+keys:
+  enabled: true
+  # Reminder interval for non-activated guilds (minutes)
+  activation_reminder_minutes: 60
+
+# Logging
+logging:
+  level: info
+  file: "logs/bot.log"
+  max_size_mb: 10

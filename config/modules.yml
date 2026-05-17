@@ -1,0 +1,118 @@
+# Global module enable/disable (hot-reloadable)
+# Sources: see source-archive/FEATURE_MAP.md
+
+modules:
+  moderation:
+    enabled: true
+    description: "Use /mod – full moderation (all moderation bots merged)"
+  cleanup:
+    enabled: true
+    description: "Use /purge – bots/links/user/attachments cleanup"
+  modlog:
+    enabled: true
+    description: "Use /modlog – mod history & setup"
+  social:
+    enabled: true
+    description: "Use /social – RSS feed announcements"
+  automod:
+    enabled: true
+    description: "Anti-spam, anti-link, anti-mention"
+  antinuke:
+    enabled: true
+    description: "Full anti-nuke – channels, roles, ban waves"
+  filter:
+    enabled: true
+    description: "Custom word filter (Red-DiscordBot)"
+  tickets:
+    enabled: true
+    description: "Support tickets + transcript (SupportBot)"
+  welcome:
+    enabled: true
+    description: "Welcome, leave, autorole (Welcome-Bot)"
+  verify:
+    enabled: true
+    description: "Button verification"
+  jointocreate:
+    enabled: true
+    description: "Temporary voice channels (Multipurpose)"
+  leveling:
+    enabled: true
+    description: "Use /level – XP, leaderboard, level roles"
+  economy:
+    enabled: true
+    description: "Use /eco – balance, bank, shop, rob, gamble"
+  casino:
+    enabled: true
+    description: "Slots & roulette (Jumper-Plugins)"
+  music:
+    enabled: true
+    description: "Use /music – Lavalink + play-dl fallback"
+  giveaways:
+    enabled: true
+    description: "Giveaway management"
+  birthday:
+    enabled: true
+    description: "Birthday reminders (BirthdayBot)"
+  fun:
+    enabled: true
+    description: "Use /fun – games & memes"
+  utility:
+    enabled: true
+    description: "Use /info – ping, server, translate, weather"
+  image:
+    enabled: true
+    description: "Use /image – meme generator, filters"
+  anime:
+    enabled: true
+    description: "SFW anime reactions (nekos)"
+  invites:
+    enabled: true
+    description: "Invite tracking & leaderboard"
+  suggestions:
+    enabled: true
+    description: "Suggestion system"
+  logging:
+    enabled: true
+    description: "Mod & message logs"
+  reactionroles:
+    enabled: true
+    description: "Reaction roles"
+  starboard:
+    enabled: true
+    description: "Starboard"
+  counter:
+    enabled: true
+    description: "Member/stat counters"
+  minecraft:
+    enabled: true
+    description: "Use /mc – status, players, motd, ip"
+  backup:
+    enabled: true
+    description: "Server backup JSON"
+  polls:
+    enabled: true
+    description: "Quick polls"
+  trivia:
+    enabled: true
+    description: "Trivia (Red-DiscordBot)"
+  stats:
+    enabled: true
+    description: "Message statistics"
+  reputation:
+    enabled: true
+    description: "User reputation"
+  reminders:
+    enabled: true
+    description: "Personal reminders"
+  afk:
+    enabled: true
+    description: "AFK status"
+  snipe:
+    enabled: true
+    description: "Deleted message snipe"
+  customcommands:
+    enabled: true
+    description: "Custom text commands (Red customcom)"
+  alias:
+    enabled: true
+    description: "Command aliases (Red alias)"

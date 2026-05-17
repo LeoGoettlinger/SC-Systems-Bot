@@ -1,0 +1,6 @@
+# Module defaults – override per server in servers/<id>/config.yml
+enabled: true
+config:
+  warn_limit: 3
+  mute_default: "10m"
+  log_mod_actions: true

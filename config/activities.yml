@@ -1,0 +1,18 @@
+# Rotating bot activities (edit file only – no commands)
+# Changes hot-reload every 3 seconds rotation cycle
+
+rotation_interval_ms: 3000
+
+activities:
+  - name: "SC-Systems Bot"
+    type: PLAYING
+  - name: "Ultimate Purpose Bot!"
+    type: WATCHING
+  - name: "Made by SampleCraft!"
+    type: LISTENING
+  - name: "Moderation | Tickets | Music"
+    type: PLAYING
+  - name: "Economy | Leveling | Giveaways"
+    type: WATCHING
+  - name: "Use /activate with your key"
+    type: COMPETING

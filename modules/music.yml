@@ -1,0 +1,13 @@
+enabled: true
+config:
+  max_queue: 100
+  default_volume: 80
+  leave_on_empty_seconds: 180
+  # Lavalink (MusicBot / Red audio) – set enabled true and run Lavalink.jar
+  lavalink:
+    enabled: false
+    nodes:
+      - name: main
+        url: localhost:2333
+        auth: youshallnotpass
+  # Fallback when lavalink disabled: play-dl (no Java)

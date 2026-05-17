@@ -1,0 +1,11 @@
+node_modules/
+source-archive/**/node_modules/
+source-archive/**/.git/
+.env
+data/*.db
+data/*.db-*
+logs/*.log
+servers/*/
+!servers/.gitkeep
+.DS_Store
+*.log

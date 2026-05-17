@@ -1,0 +1,7 @@
+enabled: true
+config:
+  channel_id: null
+  log_bans: true
+  log_kicks: true
+  log_timeouts: true
+  log_messages: true

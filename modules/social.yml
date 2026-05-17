@@ -1,0 +1,4 @@
+enabled: true
+config:
+  check_interval_minutes: 5
+  default_message: "📢 **{title}**\n{link}"

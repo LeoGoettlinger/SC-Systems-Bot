@@ -1,0 +1,6 @@
+enabled: true
+config:
+  daily_amount: 250
+  work_min: 50
+  work_max: 200
+  currency_symbol: "🪙"

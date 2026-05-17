@@ -1,0 +1,12 @@
+# Activation keys (free only – monetization fields trigger policy block)
+# Generated via /key generate on the admin guild
+
+keys: {}
+# Example:
+# SC-XXXX-XXXX:
+#   max_servers: 1
+#   expires_at: "2026-12-31T23:59:59Z"  # or null
+#   description: "Partner server"
+#   disabled: false
+#   created_at: "2026-05-17T00:00:00Z"
+#   redemptions: []

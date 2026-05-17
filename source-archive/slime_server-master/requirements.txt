@@ -1,0 +1,9 @@
+async-timeout==4.0.2
+beautifulsoup4==4.11.1
+bs4==0.0.1
+discord.py==2.0.1
+file-read-backwards==2.0.0
+mctools==1.2.0
+psutil
+requests
+aiohttp
