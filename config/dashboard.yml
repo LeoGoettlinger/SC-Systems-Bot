@@ -4,3 +4,10 @@ dashboard:
   port: 3921
   host: "127.0.0.1"
   password: "change-me-before-production"
+  oauth:
+    enabled: true
+    # Must match Discord Developer Portal → OAuth2 → Redirects
+    redirect_uri: "http://127.0.0.1:3921/auth/callback"
+    password_fallback: true
+    # Extra user IDs allowed (bot owner + config admin.user_ids always allowed)
+    allowed_user_ids: []

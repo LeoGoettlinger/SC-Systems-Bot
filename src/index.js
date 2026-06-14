@@ -19,6 +19,7 @@ const moduleLoader = require("./loaders/moduleLoader");
 const prefixRegistry = require("./core/prefixRegistry");
 const { getModuleForPrefix } = prefixRegistry;
 const { moduleGuard } = require("./core/moduleUtils");
+const { registerMessageTracking } = require("./core/messageTracking");
 const { ROOT } = require("./core/paths");
 
 const client = new Client({
@@ -59,8 +60,13 @@ function validateSetup() {
   }
 }
 
+const reminderSent = new Map();
+
 async function sendActivationHint(guild) {
   if (keySystem.isGuildActivated(guild.id)) return;
+  const last = reminderSent.get(guild.id) || 0;
+  if (Date.now() - last < 6 * 60 * 60 * 1000) return;
+  reminderSent.set(guild.id, Date.now());
   const ch =
     guild.systemChannel ||
     guild.channels.cache.find((c) => c.isTextBased() && c.permissionsFor(guild.members.me)?.has("SendMessages"));
@@ -82,6 +88,13 @@ client.once(Events.ClientReady, async () => {
   prefixRegistry.refresh();
   await moduleLoader.initialLoad(client);
   moduleLoader.refreshCommandMap(client);
+  registerMessageTracking(client);
+
+  try {
+    client.application = await client.application.fetch();
+  } catch {
+    /* optional for OAuth allowlist */
+  }
 
   for (const [, guild] of client.guilds.cache) {
     await sendActivationHint(guild);
@@ -94,8 +107,9 @@ client.once(Events.ClientReady, async () => {
     }
   }, mins * 60_000);
 
-  require("./dashboard").launch(client);
-});
+  if (isPrimaryShard(client)) {
+    require("./dashboard").launch(client);
+  }
 
 configManager.startWatchers(async (changedPath) => {
   i18n.load();
@@ -119,7 +133,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
   if (!interaction.isChatInputCommand()) return;
   const cmd = client.commands.get(interaction.commandName);
   if (!cmd) {
-    return interaction.reply({ content: "Unknown command.", ephemeral: true }).catch(() => {});
+    return interaction.reply({ content: i18n.t(interaction.guildId, "unknown_command"), ephemeral: true }).catch(() => {});
   }
   try {
     await cmd.execute(interaction, client);

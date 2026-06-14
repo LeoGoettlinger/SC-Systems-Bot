@@ -16,37 +16,45 @@ function getSlashCommands() {
     {
       data: new SlashCommandBuilder()
         .setName("giveaway")
-        .setDescription("Start a giveaway")
+        .setDescription("Giveaways (GiveawayBot port)")
         .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
-        .addStringOption((o) => o.setName("prize").setRequired(true))
-        .addStringOption((o) => o.setName("duration").setDescription("e.g. 1h").setRequired(true)),
+        .addSubcommand((s) =>
+          s
+            .setName("start")
+            .addStringOption((o) => o.setName("prize").setRequired(true))
+            .addStringOption((o) => o.setName("duration").setDescription("e.g. 1h, 3d").setRequired(true))
+            .addIntegerOption((o) => o.setName("winners").setMinValue(1).setMaxValue(20))
+        )
+        .addSubcommand((s) =>
+          s.setName("reroll").addStringOption((o) => o.setName("message_id").setRequired(true))
+        )
+        .addSubcommand((s) => s.setName("end").addStringOption((o) => o.setName("message_id").setRequired(true))),
       async execute(interaction) {
         const g = moduleGuard(interaction.guildId, "giveaways");
         if (!g.ok) return interaction.reply({ content: g.message, ephemeral: true });
-        const prize = interaction.options.getString("prize");
-        const duration = interaction.options.getString("duration");
-        const ms = require("ms")(duration);
-        if (!ms) return interaction.reply({ content: "Invalid duration.", ephemeral: true });
-        await manager.start(interaction.channel, {
-          duration: ms,
-          prize,
-          winnerCount: 1,
-          hostedBy: interaction.user,
-        });
-        return interaction.reply({ content: "Giveaway started!", ephemeral: true });
-      },
-    },
-    {
-      data: new SlashCommandBuilder()
-        .setName("greroll")
-        .setDescription("Reroll giveaway winners")
-        .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
-        .addStringOption((o) => o.setName("message_id").setRequired(true)),
-      async execute(interaction) {
-        const g = moduleGuard(interaction.guildId, "giveaways");
-        if (!g.ok) return interaction.reply({ content: g.message, ephemeral: true });
-        await manager.reroll(interaction.options.getString("message_id"));
-        return interaction.reply({ content: "Rerolled!", ephemeral: true });
+        const sub = interaction.options.getSubcommand();
+
+        if (sub === "start") {
+          const prize = interaction.options.getString("prize");
+          const duration = interaction.options.getString("duration");
+          const ms = require("ms")(duration);
+          if (!ms) return interaction.reply({ content: "Invalid duration (e.g. 1h, 30m).", ephemeral: true });
+          await manager.start(interaction.channel, {
+            duration: ms,
+            prize,
+            winnerCount: interaction.options.getInteger("winners") || 1,
+            hostedBy: interaction.user,
+          });
+          return interaction.reply({ content: "Giveaway started!", ephemeral: true });
+        }
+
+        const msgId = interaction.options.getString("message_id");
+        if (sub === "reroll") {
+          await manager.reroll(msgId);
+          return interaction.reply({ content: "Winners rerolled!", ephemeral: true });
+        }
+        await manager.end(msgId);
+        return interaction.reply({ content: "Giveaway ended.", ephemeral: true });
       },
     },
   ];

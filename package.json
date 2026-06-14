@@ -10,6 +10,7 @@
   "scripts": {
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
+    "shard": "node src/shard.js",
     "setup": "node scripts/first-run-check.js"
   },
   "keywords": ["discord", "bot", "multipurpose", "samplecraft"],

@@ -18,10 +18,10 @@ function buildHelpEmbed(guildId, client) {
   const licensed = keySystem.getLicensedModules(guildId);
   const modText =
     licensed === null
-      ? "✅ All modules (full key)"
+      ? i18n.t(guildId, "help_all_modules")
       : licensed.length
         ? licensed.map((m) => `\`${m}\``).join(", ")
-        : "❌ Server not activated – use `/activate`";
+        : i18n.t(guildId, "help_not_activated");
 
   const guildCmds = moduleLoader.filterForGuild(moduleLoader.getSlashCommands(), guildId);
   const grouped = {};
@@ -34,27 +34,24 @@ function buildHelpEmbed(guildId, client) {
     .map(([id, cmds]) => `**${id}:** ${cmds.join(", ")}`)
     .join("\n");
 
+  const prefixCfg = configManager.getServerConfig(guildId).prefix;
+  const prefixText = prefixCfg?.enabled
+    ? i18n.t(guildId, "help_prefix_on", { char: prefixCfg.char || "!" })
+    : i18n.t(guildId, "help_prefix_off");
+
   return new EmbedBuilder()
-    .setTitle("SC-Systems Bot")
-    .setDescription("Ultimate Purpose Discord Bot! Made by **SampleCraft!**")
+    .setTitle(i18n.t(guildId, "help_title"))
+    .setDescription(i18n.t(guildId, "help_desc"))
     .setColor(0x5865f2)
     .addFields(
-      { name: "Licensed modules", value: modText.slice(0, 1024) || "—" },
-      { name: "Server commands", value: groupLines.slice(0, 1024) || "Activate to unlock" },
-      {
-        name: "Always available",
-        value: "`/activate` `/credits` `/language` `/prefix` `/help`",
-      },
-      {
-        name: "Prefix",
-        value: configManager.getServerConfig(guildId).prefix?.enabled
-          ? `Enabled: \`${configManager.getServerConfig(guildId).prefix.char}\``
-          : "Disabled – use `/prefix enable`",
-      },
-      { name: "Dashboard", value: "Admin: configure via web panel (see README)", inline: true },
+      { name: i18n.t(guildId, "help_licensed"), value: modText.slice(0, 1024) || "—" },
+      { name: i18n.t(guildId, "help_commands"), value: groupLines.slice(0, 1024) || "—" },
+      { name: i18n.t(guildId, "help_always"), value: i18n.t(guildId, "help_always_cmds") },
+      { name: i18n.t(guildId, "help_highlights"), value: i18n.t(guildId, "help_highlights_text") },
+      { name: "Prefix", value: prefixText, inline: true },
       { name: "Ping", value: `${client.ws.ping}ms`, inline: true }
     )
-    .setFooter({ text: `${guildCmds.length} commands on this server` });
+    .setFooter({ text: i18n.t(guildId, "help_footer", { count: guildCmds.length }) });
 }
 
 module.exports = { replyError, replySuccess, buildHelpEmbed };

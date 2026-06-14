@@ -9,9 +9,14 @@
     <a href="/broadcast" class="<%= page === 'broadcast' ? 'active' : '' %>">Broadcast</a>
     <a href="/activities" class="<%= page === 'activities' ? 'active' : '' %>">Activities</a>
     <a href="/logs" class="<%= page === 'logs' ? 'active' : '' %>">Logs</a>
-    <a href="/sync-commands">↻ Sync commands</a>
+    <form method="post" action="/sync-commands" style="padding:0.35rem 1.25rem 0">
+      <button type="submit" class="secondary" style="width:100%;font-size:0.85rem">↻ Sync commands</button>
+    </form>
   </nav>
   <form method="post" action="/logout" style="padding:1rem 1.25rem 0">
+    <% if (typeof user !== 'undefined' && user) { %>
+      <p style="padding:0 0 0.5rem;font-size:0.8rem;color:var(--muted)">Logged in as<br><strong style="color:var(--text)"><%= user.username %></strong></p>
+    <% } %>
     <button type="submit" class="secondary" style="width:100%">Logout</button>
   </form>
 </aside>

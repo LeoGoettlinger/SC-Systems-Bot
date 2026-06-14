@@ -14,7 +14,12 @@ Modular multipurpose Discord bot with free key activation, hot-reload YAML confi
 - **Slash + prefix** – prefix must be enabled via `/prefix enable` and `/prefix set`
 - **Languages** – `/language de|en` per server
 - **Admin Discord** – `/key`, `/module`, `/broadcast` (configure IDs before first use)
-- **Web dashboard** – keys, modules, servers, broadcast, activities, logs, command sync
+- **Web dashboard** – Discord OAuth + password, keys, modules, servers, broadcast, logs
+- **Music Pro** – Lavalink queue, Spotify playlists, shuffle/loop/volume ([docs/MUSIC.md](docs/MUSIC.md))
+- **Image suite** – 7 filters + 4 generators (local canvas, no API key)
+- **Unified stats** – `/stats profile` + `/level card` rank card
+- **Casino+** – slots, roulette, blackjack (shared economy)
+- **Sharding** – `npm run shard` for large deployments
 - **38 modules** – merged from 23 source bots in `source-archive/` (see `source-archive/FEATURE_MAP.md`)
 - Moderation+, antinuke, automod, filter, tickets+, welcome/autorole, verify, jointocreate, leveling, economy/bank/shop/rob, casino, music+, giveaways, birthday, fun, utility/translate/embed, image, anime, invites, suggestions, logging, reactionroles, starboard, counter, minecraft (status/players/motd/ip), backup, polls, trivia, stats, reputation, reminders, afk, snipe, customcommands, alias, modlog, social, cleanup
 
@@ -110,17 +115,20 @@ All YAML files support **live reload** (saved changes apply within ~1s).
 
 ### Lavalink (optional, MusicBot-level audio)
 
+See **[docs/MUSIC.md](docs/MUSIC.md)** for full Lavalink + Spotify setup.
+
 1. Install Java 17+ and run [Lavalink](https://github.com/lavalink-devs/Lavalink)
 2. In `modules/music.yml` set `lavalink.enabled: true` and node password/port
-3. Restart bot – `/music play` uses Lavalink; if offline, falls back to play-dl
+3. Optional: `SPOTIFY_CLIENT_ID` + `SPOTIFY_CLIENT_SECRET` in `.env` for Spotify URLs
+4. Restart bot – `/music play` uses Lavalink queue; falls back to play-dl
 
 ### Web Dashboard
 
-1. Set password in `config/dashboard.yml` or `.env`: `DASHBOARD_PASSWORD=your-secure-password`
-2. Optional: `SESSION_SECRET` in `.env` for session signing
+See **[docs/DASHBOARD.md](docs/DASHBOARD.md)** for Discord OAuth setup.
+
+1. Set `DISCORD_CLIENT_SECRET` + `BOT_OWNER_ID` in `.env` (OAuth) or `DASHBOARD_PASSWORD` (password)
+2. Add redirect `http://127.0.0.1:3921/auth/callback` in Discord Developer Portal
 3. Start bot → open `http://127.0.0.1:3921`
-4. Pages: Overview (live stats), **Keys** (module-only keys), Modules, Servers (command counts), Broadcast, Activities editor, Logs, Sync commands
-5. Login rate limit: 8 failed attempts → 15 min lockout
 
 ### Module-only keys
 

@@ -149,6 +149,8 @@ pre.log {
 }
 .login-card { width: 100%; max-width: 400px; }
 .login-card h1 { background: linear-gradient(135deg, #5865f2, #eb459e); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.btn-discord { background: #5865f2; color: #fff; text-decoration: none; border-radius: 8px; font-weight: 600; }
+.btn-discord:hover { filter: brightness(1.08); color: #fff; }
 
 .badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
 .badge-on { background: rgba(59,165,93,0.2); color: #86efac; }

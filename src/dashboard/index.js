@@ -13,6 +13,8 @@ const loginAttempts = new Map();
 const MAX_LOGIN_ATTEMPTS = 8;
 const LOCKOUT_MS = 15 * 60 * 1000;
 
+const oauth = require("./oauth");
+
 function getPassword() {
   return (
     process.env.DASHBOARD_PASSWORD ||
@@ -22,7 +24,7 @@ function getPassword() {
 }
 
 function requireAuth(req, res, next) {
-  if (req.session?.authed) return next();
+  if (oauth.isAuthenticated(req)) return next();
   return res.redirect("/login");
 }
 
@@ -90,29 +92,58 @@ function launch(client) {
   app.use((req, res, next) => {
     req.client = client;
     res.locals.flash = takeFlash(req);
+    res.locals.user = req.session?.user || null;
+    res.locals.oauthEnabled = oauth.getOAuthConfig().enabled && !!process.env.DISCORD_CLIENT_SECRET;
     next();
   });
 
+  oauth.registerOAuthRoutes(app, client);
+
   app.get("/login", (req, res) => {
-    if (req.session?.authed) return res.redirect("/");
-    render(res, "login", { error: null, page: "login" });
+    if (oauth.isAuthenticated(req)) return res.redirect("/");
+    const errMap = {
+      oauth_not_configured: "Discord OAuth not configured (set DISCORD_CLIENT_SECRET).",
+      not_authorized: "Your Discord account is not allowed to access this dashboard.",
+      oauth_failed: "Discord login failed. Try again or use password.",
+      invalid_state: "Invalid OAuth state. Try again.",
+    };
+    render(res, "login", {
+      error: req.query.error ? errMap[req.query.error] || "Login error" : null,
+      page: "login",
+      oauthEnabled: oauth.getOAuthConfig().enabled && !!process.env.DISCORD_CLIENT_SECRET,
+      passwordFallback: oauth.getOAuthConfig().allowPasswordFallback,
+    });
   });
 
   app.post("/login", (req, res) => {
+    if (!oauth.getOAuthConfig().allowPasswordFallback) {
+      return render(res, "login", { error: "Password login disabled. Use Discord.", page: "login", oauthEnabled: true, passwordFallback: false });
+    }
     const ip = req.ip || "local";
     const rate = checkLoginRate(ip);
     if (!rate.ok) {
       const mins = Math.ceil(rate.wait / 60000);
-      return render(res, "login", { error: `Too many attempts. Wait ${mins} min.`, page: "login" });
+      return render(res, "login", {
+        error: `Too many attempts. Wait ${mins} min.`,
+        page: "login",
+        oauthEnabled: oauth.getOAuthConfig().enabled && !!process.env.DISCORD_CLIENT_SECRET,
+        passwordFallback: oauth.getOAuthConfig().allowPasswordFallback,
+      });
     }
     if (req.body.password === getPassword()) {
       loginAttempts.delete(ip);
       req.session.authed = true;
+      delete req.session.user;
       flash(req, "success", "Welcome back!");
       return res.redirect("/");
     }
     recordLoginFail(ip, rate.rec);
-    render(res, "login", { error: "Invalid password", page: "login" });
+    render(res, "login", {
+      error: "Invalid password",
+      page: "login",
+      oauthEnabled: oauth.getOAuthConfig().enabled && !!process.env.DISCORD_CLIENT_SECRET,
+      passwordFallback: oauth.getOAuthConfig().allowPasswordFallback,
+    });
   });
 
   app.post("/logout", requireAuth, (req, res) => {
@@ -247,8 +278,21 @@ function launch(client) {
     sc.language = req.body.language || sc.language;
     sc.prefix = { enabled: req.body.prefix_enabled === "on", char: req.body.prefix_char || "!" };
     sc.setup_channel_id = req.body.setup_channel_id || null;
+    sc.modules = sc.modules || {};
+
+    const setModCfg = (id, key, val) => {
+      sc.modules[id] = sc.modules[id] || { config: {} };
+      sc.modules[id].config = sc.modules[id].config || {};
+      if (val !== undefined && val !== "") sc.modules[id].config[key] = val;
+    };
+
+    setModCfg("modlog", "channel_id", req.body.modlog_channel);
+    setModCfg("welcome", "channel_id", req.body.welcome_channel);
+    setModCfg("welcome", "leave_channel_id", req.body.leave_channel);
+    setModCfg("tickets", "support_role_id", req.body.ticket_support_role);
+    setModCfg("tickets", "transcript_channel_id", req.body.ticket_transcript_channel);
+
     if (req.body.modules) {
-      sc.modules = sc.modules || {};
       for (const id of listModuleIds()) {
         sc.modules[id] = { ...(sc.modules[id] || {}), enabled: req.body[`mod_${id}`] === "on" };
       }
@@ -306,7 +350,7 @@ function launch(client) {
     res.redirect("/activities");
   });
 
-  app.get("/sync-commands", requireAuth, async (req, res) => {
+  app.post("/sync-commands", requireAuth, async (req, res) => {
     await moduleLoader.syncAllGuildCommands(client);
     flash(req, "success", "All guild commands synced");
     res.redirect("/");

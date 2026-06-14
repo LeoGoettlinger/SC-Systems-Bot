@@ -2,19 +2,7 @@ const { SlashCommandBuilder } = require("discord.js");
 const { getDb } = require("../../core/database");
 const configManager = require("../../core/configManager");
 const { moduleGuard } = require("../../core/moduleUtils");
-
-function balance(guildId, userId) {
-  return getDb().prepare("SELECT balance FROM economy WHERE guild_id=? AND user_id=?").get(guildId, userId)?.balance ?? 0;
-}
-
-function addBalance(guildId, userId, amount) {
-  const db = getDb();
-  const row = db.prepare("SELECT balance FROM economy WHERE guild_id=? AND user_id=?").get(guildId, userId);
-  const next = Math.max(0, (row?.balance ?? 0) + amount);
-  if (!row) db.prepare("INSERT INTO economy (guild_id, user_id, balance) VALUES (?,?,?)").run(guildId, userId, next);
-  else db.prepare("UPDATE economy SET balance=? WHERE guild_id=? AND user_id=?").run(next, guildId, userId);
-  return next;
-}
+const { balance, addBalance } = require("../../core/economyHelpers");
 
 function getSlashCommands() {
   return [

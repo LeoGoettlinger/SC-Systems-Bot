@@ -96,6 +96,10 @@ function getSlashCommands() {
         if (sub === "ban") {
           const user = interaction.options.getUser("user");
           const reason = interaction.options.getString("reason") || "No reason";
+          const member = await interaction.guild.members.fetch(user.id).catch(() => null);
+          if (member && !member.bannable) {
+            return interaction.reply({ content: "I cannot ban this user (role hierarchy).", ephemeral: true });
+          }
           await interaction.guild.members.ban(user.id, { reason });
           db.prepare("INSERT INTO warnings (guild_id, user_id, moderator_id, reason, created_at) VALUES (?,?,?,?,?)").run(
             interaction.guildId,

@@ -4,6 +4,7 @@ const { SRC_MODULES } = require("../core/paths");
 const configManager = require("../core/configManager");
 const keySystem = require("../core/keySystem");
 const logger = require("../core/logger");
+const { bindModuleEvents, removeModuleEvents } = require("../core/eventRegistry");
 
 const loaded = new Map();
 
@@ -16,7 +17,7 @@ async function loadModule(client, id) {
   delete require.cache[require.resolve(file)];
   const mod = require(file);
   if (mod.onLoad) await mod.onLoad(client);
-  if (mod.registerEvents) mod.registerEvents(client);
+  if (mod.registerEvents) bindModuleEvents(client, id, mod.registerEvents);
   loaded.set(id, mod);
   logger.info(`Module loaded: ${id}`);
   return mod;
@@ -25,6 +26,7 @@ async function loadModule(client, id) {
 async function unloadModule(client, id) {
   const mod = loaded.get(id);
   if (!mod) return;
+  removeModuleEvents(client, id);
   if (mod.onUnload) await mod.onUnload(client);
   loaded.delete(id);
   logger.info(`Module unloaded: ${id}`);

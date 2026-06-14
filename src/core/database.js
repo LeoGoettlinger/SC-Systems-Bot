@@ -40,6 +40,8 @@ function init(dbPath) {
       channel_id TEXT NOT NULL UNIQUE,
       owner_id TEXT NOT NULL,
       status TEXT NOT NULL DEFAULT 'open',
+      claimed_by TEXT,
+      priority TEXT DEFAULT 'normal',
       created_at INTEGER NOT NULL
     );
     CREATE TABLE IF NOT EXISTS birthdays (
@@ -127,6 +129,16 @@ function init(dbPath) {
       last_guid TEXT
     );
   `);
+  try {
+    db.exec(`ALTER TABLE tickets ADD COLUMN claimed_by TEXT`);
+  } catch {
+    /* exists */
+  }
+  try {
+    db.exec(`ALTER TABLE tickets ADD COLUMN priority TEXT DEFAULT 'normal'`);
+  } catch {
+    /* exists */
+  }
   logger.info("SQLite database ready", { path: dbPath });
   return db;
 }

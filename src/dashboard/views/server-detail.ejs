@@ -12,7 +12,9 @@
       <p class="subtitle"><code><%= guild.id %></code> · Key: <%= config.activation_key || 'none' %></p>
       <div class="card">
         <h2>Discord commands on this server</h2>
-        <p><strong><%= cmdStats.total %></strong> / 100 slots used</p>
+        <p><strong><%= cmdStats.total %></strong> / 100 slots used
+          <% if (cmdStats.total >= 95) { %><span class="badge badge-off">Near limit</span><% } %>
+        </p>
         <% Object.entries(cmdStats.byModule || {}).forEach(([mod, n]) => { %>
           <span class="badge badge-on" style="margin:0.2rem"><%= mod %>: <%= n %></span>
         <% }) %>
@@ -31,6 +33,19 @@
         </label>
         <label>Prefix character</label>
         <input name="prefix_char" value="<%= config.prefix?.char || '!' %>" maxlength="3" style="max-width:80px" />
+
+        <h3 style="margin-top:1.5rem">Module channels & roles</h3>
+        <label>Modlog channel ID</label>
+        <input name="modlog_channel" value="<%= config.modules?.modlog?.config?.channel_id || '' %>" />
+        <label>Welcome channel ID</label>
+        <input name="welcome_channel" value="<%= config.modules?.welcome?.config?.channel_id || '' %>" />
+        <label>Leave channel ID</label>
+        <input name="leave_channel" value="<%= config.modules?.welcome?.config?.leave_channel_id || '' %>" />
+        <label>Ticket support role ID</label>
+        <input name="ticket_support_role" value="<%= config.modules?.tickets?.config?.support_role_id || '' %>" />
+        <label>Ticket transcript log channel ID</label>
+        <input name="ticket_transcript_channel" value="<%= config.modules?.tickets?.config?.transcript_channel_id || '' %>" />
+
         <h3 style="margin-top:1.25rem">Module overrides</h3>
         <div class="modules-grid">
           <% moduleIds.forEach(id => {
