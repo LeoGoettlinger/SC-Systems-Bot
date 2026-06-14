@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <%- include('partials/head', { pageTitle: 'Modules' }) %>
+</head>
+<body>
+  <div class="layout">
+    <%- include('partials/sidebar', { page: 'modules' }) %>
+    <main class="main">
+      <%- include('partials/flash') %>
+      <h1>Global modules</h1>
+      <p class="subtitle">Hot-reload · affects all servers</p>
+      <div class="card">
+        <table>
+          <tr><th>Module</th><th>Description</th><th>Status</th><th></th></tr>
+          <% Object.entries(modules).forEach(([id, m]) => { %>
+            <tr>
+              <td><strong><%= id %></strong></td>
+              <td style="color:var(--muted)"><%= m.description || '' %></td>
+              <td><span class="badge <%= m.enabled !== false ? 'badge-on' : 'badge-off' %>"><%= m.enabled !== false ? 'ON' : 'OFF' %></span></td>
+              <td>
+                <form method="post" action="/modules/toggle">
+                  <input type="hidden" name="name" value="<%= id %>" />
+                  <input type="hidden" name="enabled" value="<%= m.enabled !== false ? 'false' : 'true' %>" />
+                  <button type="submit" class="<%= m.enabled !== false ? 'danger' : 'success' %>"><%= m.enabled !== false ? 'Disable' : 'Enable' %></button>
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+        </table>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

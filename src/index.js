@@ -5,6 +5,7 @@ const {
   Partials,
   Collection,
   Events,
+  EmbedBuilder,
 } = require("discord.js");
 const fs = require("fs");
 const path = require("path");
@@ -15,6 +16,9 @@ const i18n = require("./core/i18n");
 const { startIdentityGuard, startActivityRotation } = require("./core/identityGuard");
 const keySystem = require("./core/keySystem");
 const moduleLoader = require("./loaders/moduleLoader");
+const prefixRegistry = require("./core/prefixRegistry");
+const { getModuleForPrefix } = prefixRegistry;
+const { moduleGuard } = require("./core/moduleUtils");
 const { ROOT } = require("./core/paths");
 
 const client = new Client({
@@ -32,6 +36,7 @@ const client = new Client({
 });
 
 client.commands = new Collection();
+client.startedAt = Date.now();
 
 function validateSetup() {
   const cfg = configManager.cache.config;
@@ -48,6 +53,10 @@ function validateSetup() {
     configManager.writeYaml(path.join(ROOT, "config", "config.yml"), cfg);
     configManager.loadAll();
   }
+  const dashPw = process.env.DASHBOARD_PASSWORD || configManager.cache.dashboard?.dashboard?.password;
+  if (dashPw === "change-me-before-production") {
+    console.warn("\n⚠️  Change DASHBOARD_PASSWORD before production!\n");
+  }
 }
 
 async function sendActivationHint(guild) {
@@ -56,9 +65,12 @@ async function sendActivationHint(guild) {
     guild.systemChannel ||
     guild.channels.cache.find((c) => c.isTextBased() && c.permissionsFor(guild.members.me)?.has("SendMessages"));
   if (!ch) return;
-  const lang = configManager.getServerConfig(guild.id).language;
-  const prev = i18n.bundles[lang]?.reminder_activate || i18n.t(guild.id, "reminder_activate");
-  ch.send({ content: prev }).catch(() => {});
+  const embed = new EmbedBuilder()
+    .setTitle("SC-Systems Bot")
+    .setDescription(i18n.t(guild.id, "reminder_activate"))
+    .setColor(0x5865f2)
+    .addFields({ name: "Activate", value: "Server admin: `/activate <your-key>`" });
+  ch.send({ embeds: [embed] }).catch(() => {});
 }
 
 client.once(Events.ClientReady, async () => {
@@ -67,6 +79,7 @@ client.once(Events.ClientReady, async () => {
   database.init(configManager.cache.config.database?.path || "data/sc-systems.db");
   startIdentityGuard(client);
   startActivityRotation(client);
+  prefixRegistry.refresh();
   await moduleLoader.initialLoad(client);
   moduleLoader.refreshCommandMap(client);
 
@@ -80,26 +93,39 @@ client.once(Events.ClientReady, async () => {
       if (!keySystem.isGuildActivated(guild.id)) sendActivationHint(guild);
     }
   }, mins * 60_000);
+
+  require("./dashboard").launch(client);
 });
 
-configManager.startWatchers(async () => {
+configManager.startWatchers(async (changedPath) => {
   i18n.load();
   configManager.loadAll();
+  prefixRegistry.refresh();
   await moduleLoader.reloadAll(client);
   moduleLoader.refreshCommandMap(client);
+  if (changedPath?.includes("keys.yml")) {
+    await moduleLoader.syncAllGuildCommands(client);
+  }
 });
 
-client.on(Events.GuildCreate, (guild) => sendActivationHint(guild));
+client.on(Events.GuildCreate, async (guild) => {
+  await sendActivationHint(guild);
+  if (!keySystem.isGuildActivated(guild.id)) {
+    await client.application.commands.set([], guild.id).catch(() => {});
+  }
+});
 
 client.on(Events.InteractionCreate, async (interaction) => {
   if (!interaction.isChatInputCommand()) return;
   const cmd = client.commands.get(interaction.commandName);
-  if (!cmd) return;
+  if (!cmd) {
+    return interaction.reply({ content: "Unknown command.", ephemeral: true }).catch(() => {});
+  }
   try {
     await cmd.execute(interaction, client);
   } catch (e) {
-    logger.error("Slash error", { err: e.message, cmd: interaction.commandName });
-    const payload = { content: "An error occurred.", ephemeral: true };
+    logger.error("Slash error", { err: e.message, stack: e.stack, cmd: interaction.commandName });
+    const payload = { content: `❌ ${i18n.t(interaction.guildId, "error_generic")}`, ephemeral: true };
     if (interaction.replied || interaction.deferred) await interaction.followUp(payload).catch(() => {});
     else await interaction.reply(payload).catch(() => {});
   }
@@ -107,23 +133,44 @@ client.on(Events.InteractionCreate, async (interaction) => {
 
 client.on(Events.MessageCreate, async (msg) => {
   if (msg.author.bot || !msg.guild) return;
+
   const cfg = configManager.getServerConfig(msg.guild.id);
   if (!cfg.prefix?.enabled) return;
   const prefix = cfg.prefix?.char || "!";
   if (!msg.content.startsWith(prefix)) return;
+
   const args = msg.content.slice(prefix.length).trim().split(/\s+/);
-  const name = args.shift()?.toLowerCase();
+  let name = args.shift()?.toLowerCase();
   if (!name) return;
+
   if (!keySystem.isGuildActivated(msg.guild.id)) {
     return msg.reply(i18n.t(msg.guild.id, "not_activated")).catch(() => {});
   }
+
+  const { resolveAlias } = require("./modules/alias");
+  name = resolveAlias(msg.guild.id, name);
+
+  const modId = getModuleForPrefix(name);
+  if (modId && modId !== "core") {
+    const g = moduleGuard(msg.guild.id, modId);
+    if (!g.ok) return msg.reply(g.message).catch(() => {});
+  }
+
   const handlers = moduleLoader.getPrefixHandlers();
   const fn = handlers.get(name);
-  if (!fn) return;
-  try {
-    await fn(msg, args, client);
-  } catch (e) {
-    logger.error("Prefix error", { err: e.message, name });
+  if (fn) {
+    try {
+      return await fn(msg, args, client);
+    } catch (e) {
+      logger.error("Prefix error", { err: e.message, name });
+      return msg.reply(i18n.t(msg.guild.id, "error_generic")).catch(() => {});
+    }
+  }
+
+  const cc = require("./modules/customcommands");
+  if (cc.runCustomCommand) {
+    const g = moduleGuard(msg.guild.id, "customcommands");
+    if (g.ok) await cc.runCustomCommand(msg, name);
   }
 });
 

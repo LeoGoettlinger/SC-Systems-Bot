@@ -62,7 +62,25 @@ function getSlashCommands() {
             ephemeral: true,
           });
         }
-        return interaction.reply({ content: i18n.t(interaction.guildId, "activated_ok") });
+        const moduleLoader = require("../loaders/moduleLoader");
+        await moduleLoader.registerGuildCommands(client, interaction.guildId);
+        const modNote =
+          result.modules?.length
+            ? i18n.t(interaction.guildId, "activated_modules", { modules: result.modules.join(", ") })
+            : i18n.t(interaction.guildId, "activated_modules", { modules: "ALL" });
+        return interaction.reply({
+          content: `${i18n.t(interaction.guildId, "activated_ok")}\n${modNote}`,
+        });
+      },
+    },
+    {
+      data: new SlashCommandBuilder()
+        .setName("help")
+        .setDescription("Show available commands & modules on this server")
+        .setDescriptionLocalization("de", "Verfügbare Befehle & Module anzeigen"),
+      async execute(interaction, client) {
+        const { buildHelpEmbed } = require("../core/interactionHelpers");
+        return interaction.reply({ embeds: [buildHelpEmbed(interaction.guildId, client)], ephemeral: true });
       },
     },
     {

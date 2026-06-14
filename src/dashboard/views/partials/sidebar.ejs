@@ -1,0 +1,17 @@
+<aside class="sidebar">
+  <div class="brand">SC-Systems</div>
+  <div class="sub">SampleCraft Admin</div>
+  <nav>
+    <a href="/" class="<%= page === 'home' ? 'active' : '' %>">Overview</a>
+    <a href="/keys" class="<%= page === 'keys' ? 'active' : '' %>">Keys</a>
+    <a href="/modules" class="<%= page === 'modules' ? 'active' : '' %>">Modules</a>
+    <a href="/servers" class="<%= page === 'servers' ? 'active' : '' %>">Servers</a>
+    <a href="/broadcast" class="<%= page === 'broadcast' ? 'active' : '' %>">Broadcast</a>
+    <a href="/activities" class="<%= page === 'activities' ? 'active' : '' %>">Activities</a>
+    <a href="/logs" class="<%= page === 'logs' ? 'active' : '' %>">Logs</a>
+    <a href="/sync-commands">↻ Sync commands</a>
+  </nav>
+  <form method="post" action="/logout" style="padding:1rem 1.25rem 0">
+    <button type="submit" class="secondary" style="width:100%">Logout</button>
+  </form>
+</aside>

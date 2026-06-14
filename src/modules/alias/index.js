@@ -44,4 +44,9 @@ function getSlashCommands() {
   ];
 }
 
-module.exports = { id: "alias", getSlashCommands };
+function resolveAlias(guildId, name) {
+  const row = getDb().prepare("SELECT command FROM aliases WHERE guild_id=? AND alias=?").get(guildId, name);
+  return row?.command || name;
+}
+
+module.exports = { id: "alias", getSlashCommands, resolveAlias };

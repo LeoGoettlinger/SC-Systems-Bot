@@ -10,8 +10,10 @@ function balance(guildId, userId) {
 function addBalance(guildId, userId, amount) {
   const db = getDb();
   const row = db.prepare("SELECT balance FROM economy WHERE guild_id=? AND user_id=?").get(guildId, userId);
-  if (!row) db.prepare("INSERT INTO economy (guild_id, user_id, balance) VALUES (?,?,?)").run(guildId, userId, Math.max(0, amount));
-  else db.prepare("UPDATE economy SET balance=MAX(0, balance+?) WHERE guild_id=? AND user_id=?").run(amount, guildId, userId);
+  const next = Math.max(0, (row?.balance ?? 0) + amount);
+  if (!row) db.prepare("INSERT INTO economy (guild_id, user_id, balance) VALUES (?,?,?)").run(guildId, userId, next);
+  else db.prepare("UPDATE economy SET balance=? WHERE guild_id=? AND user_id=?").run(next, guildId, userId);
+  return next;
 }
 
 function getSlashCommands() {

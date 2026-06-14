@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <%- include('partials/head', { pageTitle: 'Login' }) %>
+</head>
+<body>
+  <div class="login-wrap">
+    <div class="card login-card">
+      <h1>SC-Systems</h1>
+      <p class="subtitle" style="margin-bottom:1.5rem">Admin Dashboard · SampleCraft</p>
+      <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+      <form method="post" action="/login">
+        <label>Password</label>
+        <input type="password" name="password" required autofocus autocomplete="current-password" />
+        <button type="submit" style="margin-top:1.25rem;width:100%">Sign in</button>
+      </form>
+    </div>
+  </div>
+</body>
+</html>

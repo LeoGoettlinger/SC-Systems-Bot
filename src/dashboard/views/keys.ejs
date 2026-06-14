@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <%- include('partials/head', { pageTitle: 'Keys' }) %>
+</head>
+<body>
+  <div class="layout">
+    <%- include('partials/sidebar', { page: 'keys' }) %>
+    <main class="main">
+      <%- include('partials/flash') %>
+      <h1>Activation Keys</h1>
+      <p class="subtitle">Full bot or individual modules – free keys only</p>
+      <div class="card">
+        <h2>Create key</h2>
+        <form method="post" action="/keys/create" id="keyForm">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+            <div>
+              <label>Max servers</label>
+              <input type="number" name="max_servers" value="1" min="1" required />
+            </div>
+            <div>
+              <label>Expires (ISO, optional)</label>
+              <input type="text" name="expires" placeholder="2026-12-31T23:59:59Z" />
+            </div>
+          </div>
+          <label>Description</label>
+          <input type="text" name="description" placeholder="Partner server, music pack…" />
+          <label>Scope</label>
+          <select name="modules" id="modScope">
+            <option value="all">All modules (full bot)</option>
+            <option value="pick">Selected modules only</option>
+          </select>
+          <div id="modPick" class="modules-grid" style="margin-top:0.75rem;display:none">
+            <% moduleIds.forEach(id => { %>
+              <label><input type="checkbox" name="modules_list" value="<%= id %>" /> <%= id %></label>
+            <% }) %>
+          </div>
+          <button type="submit" style="margin-top:1rem">Generate key</button>
+        </form>
+      </div>
+      <div class="card">
+        <h2>Active keys</h2>
+        <table>
+          <tr><th>Code</th><th>Modules</th><th>Uses</th><th>Status</th><th></th></tr>
+          <% Object.entries(keys).forEach(([code, k]) => { %>
+            <tr>
+              <td><code><%= code %></code></td>
+              <td><%= k.modules?.length ? k.modules.join(', ') : 'ALL' %></td>
+              <td><%= (k.redemptions||[]).length %>/<%= k.max_servers %></td>
+              <td><span class="badge <%= k.disabled ? 'badge-off' : 'badge-on' %>"><%= k.disabled ? 'OFF' : 'ON' %></span></td>
+              <td>
+                <% if (!k.disabled) { %>
+                <form method="post" action="/keys/disable" style="display:inline">
+                  <input type="hidden" name="code" value="<%= code %>" />
+                  <button type="submit" class="danger">Disable</button>
+                </form>
+                <% } %>
+              </td>
+            </tr>
+          <% }) %>
+          <% if (!Object.keys(keys).length) { %><tr><td colspan="5" style="color:var(--muted)">No keys yet</td></tr><% } %>
+        </table>
+      </div>
+    </main>
+  </div>
+  <script>
+    const scope = document.getElementById('modScope');
+    const pick = document.getElementById('modPick');
+    scope.addEventListener('change', () => { pick.style.display = scope.value === 'pick' ? 'grid' : 'none'; });
+  </script>
+</body>
+</html>

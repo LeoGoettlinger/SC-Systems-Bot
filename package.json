@@ -29,6 +29,9 @@
     "rss-parser": "^3.13.0",
     "shoukaku": "^4.1.1",
     "sodium-native": "^4.3.1",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1",
+    "ejs": "^3.1.10",
     "yaml": "^2.6.1"
   }
 }

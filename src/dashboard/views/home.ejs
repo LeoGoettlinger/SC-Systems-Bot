@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <%- include('partials/head', { pageTitle: 'Overview' }) %>
+</head>
+<body>
+  <div class="layout">
+    <%- include('partials/sidebar', { page: 'home' }) %>
+    <main class="main">
+      <%- include('partials/flash') %>
+      <h1>Overview</h1>
+      <p class="subtitle">Ultimate Purpose Discord Bot – control center</p>
+      <div class="grid">
+        <div class="stat"><div class="num" id="s-guilds"><%= stats.guilds %></div><div class="lbl">Guilds</div></div>
+        <div class="stat"><div class="num" id="s-act"><%= stats.activated %></div><div class="lbl">Activated</div></div>
+        <div class="stat"><div class="num" id="s-keys"><%= stats.keys %></div><div class="lbl">Keys</div></div>
+        <div class="stat"><div class="num" id="s-mod"><%= stats.modules %></div><div class="lbl">Modules</div></div>
+        <div class="stat"><div class="num" id="s-avg">—</div><div class="lbl">Avg cmds/guild</div></div>
+        <div class="stat"><div class="num" id="s-ping"><%= stats.ping %>ms</div><div class="lbl">Ping</div></div>
+        <div class="stat"><div class="num" id="s-mem"><%= stats.memory %>MB</div><div class="lbl">RAM</div></div>
+      </div>
+      <div class="card">
+        <h2>Command limit strategy</h2>
+        <p><span class="badge badge-on">Global ×5</span> activate, credits, language, prefix, help</p>
+        <p><span class="badge badge-on">Admin guild ×3</span> key, module, broadcast</p>
+        <p><span class="badge badge-on">Per guild ×100</span> licensed module commands only</p>
+        <p style="color:var(--muted);font-size:0.9rem;margin-top:0.75rem">Prefix commands: unlimited · Module keys: per-module licensing · <a href="/sync-commands">Sync commands</a></p>
+      </div>
+    </main>
+  </div>
+  <script>
+    setInterval(async () => {
+      try {
+        const r = await fetch('/api/stats');
+        const d = await r.json();
+        document.getElementById('s-guilds').textContent = d.guilds;
+        document.getElementById('s-act').textContent = d.activated;
+        document.getElementById('s-avg').textContent = d.avgCommandsPerGuild ?? '—';
+        document.getElementById('s-ping').textContent = d.ping + 'ms';
+        document.getElementById('s-mem').textContent = d.memoryMb + 'MB';
+      } catch {}
+    }, 10000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <%- include('partials/head', { pageTitle: 'Logs' }) %>
+</head>
+<body>
+  <div class="layout">
+    <%- include('partials/sidebar', { page: 'logs' }) %>
+    <main class="main">
+      <h1>Logs</h1>
+      <div class="card">
+        <h2>bot.log</h2>
+        <pre class="log"><%= tail || 'No logs yet.' %></pre>
+      </div>
+      <div class="card">
+        <h2>Policy violations</h2>
+        <table>
+          <tr><th>ID</th><th>Event</th><th>Detail</th><th>Time</th></tr>
+          <% policy.forEach(p => { %>
+            <tr><td><%= p.id %></td><td><%= p.event %></td><td><%= p.detail %></td><td><%= new Date(p.created_at).toLocaleString() %></td></tr>
+          <% }) %>
+          <% if (!policy.length) { %><tr><td colspan="4" style="color:var(--muted)">Clean</td></tr><% } %>
+        </table>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

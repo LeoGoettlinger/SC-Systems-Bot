@@ -1,0 +1,6 @@
+# Dashboard password – override with DASHBOARD_PASSWORD in .env
+dashboard:
+  enabled: true
+  port: 3921
+  host: "127.0.0.1"
+  password: "change-me-before-production"

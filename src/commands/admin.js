@@ -34,6 +34,11 @@ function getSlashCommands() {
             .addIntegerOption((o) => o.setName("servers").setDescription("Max servers").setRequired(true))
             .addStringOption((o) => o.setName("expires").setDescription("ISO date or empty"))
             .addStringOption((o) => o.setName("description").setDescription("Note"))
+            .addStringOption((o) =>
+              o
+                .setName("modules")
+                .setDescription("Comma list e.g. moderation,music or 'all' for full bot")
+            )
         )
         .addSubcommand((s) =>
           s.setName("disable").setDescription("Disable a key").addStringOption((o) => o.setName("code").setRequired(true))
@@ -47,13 +52,15 @@ function getSlashCommands() {
           const max = interaction.options.getInteger("servers");
           const exp = interaction.options.getString("expires") || null;
           const desc = interaction.options.getString("description") || "";
-          const result = keySystem.createKey({ maxServers: max, expiresAt: exp, description: desc });
+          const modules = interaction.options.getString("modules") || "all";
+          const result = keySystem.createKey({ maxServers: max, expiresAt: exp, description: desc, modules });
           if (!result.ok) {
             policyChecker.handleViolation(interaction.client, interaction.guild, result.violations);
             return interaction.reply({ content: result.violations.join("\n"), ephemeral: true });
           }
+          const modLabel = result.entry.modules?.length ? result.entry.modules.join(", ") : "ALL";
           return interaction.reply({
-            content: `Key: \`${result.code}\` | Servers: ${max} | ${desc || "—"}`,
+            content: `Key: \`${result.code}\` | Servers: ${max} | Modules: ${modLabel}\n${desc || ""}`,
             ephemeral: true,
           });
         }
@@ -64,7 +71,10 @@ function getSlashCommands() {
         }
         if (sub === "list") {
           const keys = keySystem.getKeys();
-          const lines = Object.entries(keys).map(([k, v]) => `\`${k}\` – ${v.redemptions?.length || 0}/${v.max_servers} – ${v.disabled ? "OFF" : "ON"}`);
+          const lines = Object.entries(keys).map(([k, v]) => {
+            const mods = v.modules?.length ? v.modules.join(",") : "ALL";
+            return `\`${k}\` – ${v.redemptions?.length || 0}/${v.max_servers} – ${mods} – ${v.disabled ? "OFF" : "ON"}`;
+          });
           return interaction.reply({ content: lines.length ? lines.join("\n") : "No keys.", ephemeral: true });
         }
       },
@@ -111,6 +121,7 @@ function getSlashCommands() {
           sc.modules = sc.modules || {};
           sc.modules[name] = { ...(sc.modules[name] || {}), enabled };
           configManager.saveServerConfig(gid, sc);
+          await moduleLoader.registerGuildCommands(client, gid).catch(() => {});
           return interaction.reply({ content: `${name} on ${gid}: ${enabled}`, ephemeral: true });
         }
       },

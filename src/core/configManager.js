@@ -27,6 +27,7 @@ function writeYaml(filePath, data) {
 
 function loadAll() {
   cache.config = readYaml(path.join(CONFIG, "config.yml"));
+  cache.dashboard = readYaml(path.join(CONFIG, "dashboard.yml"), { dashboard: { enabled: false } });
   cache.modules = readYaml(path.join(CONFIG, "modules.yml"));
   cache.keys = readYaml(path.join(CONFIG, "keys.yml"), { keys: {} });
   cache.activities = readYaml(path.join(CONFIG, "activities.yml"));

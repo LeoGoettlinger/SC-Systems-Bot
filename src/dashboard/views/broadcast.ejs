@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <%- include('partials/head', { pageTitle: 'Broadcast' }) %>
+</head>
+<body>
+  <div class="layout">
+    <%- include('partials/sidebar', { page: 'broadcast' }) %>
+    <main class="main">
+      <%- include('partials/flash') %>
+      <h1>Broadcast</h1>
+      <p class="subtitle">Send to setup channel on all activated servers</p>
+      <div class="card">
+        <form method="post">
+          <label>Message</label>
+          <textarea name="message" rows="5" required placeholder="Announcement from SampleCraft…"></textarea>
+          <button type="submit" style="margin-top:1rem">Send broadcast</button>
+        </form>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <%- include('partials/head', { pageTitle: guild.name }) %>
+</head>
+<body>
+  <div class="layout">
+    <%- include('partials/sidebar', { page: 'servers' }) %>
+    <main class="main">
+      <%- include('partials/flash') %>
+      <h1><%= guild.name %></h1>
+      <p class="subtitle"><code><%= guild.id %></code> · Key: <%= config.activation_key || 'none' %></p>
+      <div class="card">
+        <h2>Discord commands on this server</h2>
+        <p><strong><%= cmdStats.total %></strong> / 100 slots used</p>
+        <% Object.entries(cmdStats.byModule || {}).forEach(([mod, n]) => { %>
+          <span class="badge badge-on" style="margin:0.2rem"><%= mod %>: <%= n %></span>
+        <% }) %>
+      </div>
+      <form method="post" class="card">
+        <h2>Server settings</h2>
+        <label>Language</label>
+        <select name="language">
+          <option value="de" <%= config.language==='de'?'selected':'' %>>Deutsch</option>
+          <option value="en" <%= config.language==='en'?'selected':'' %>>English</option>
+        </select>
+        <label>Setup / broadcast channel ID</label>
+        <input name="setup_channel_id" value="<%= config.setup_channel_id || '' %>" placeholder="Channel snowflake" />
+        <label style="display:flex;align-items:center;gap:0.5rem;margin-top:1rem">
+          <input type="checkbox" name="prefix_enabled" <%= config.prefix?.enabled?'checked':'' %> style="width:auto" /> Prefix commands enabled
+        </label>
+        <label>Prefix character</label>
+        <input name="prefix_char" value="<%= config.prefix?.char || '!' %>" maxlength="3" style="max-width:80px" />
+        <h3 style="margin-top:1.25rem">Module overrides</h3>
+        <div class="modules-grid">
+          <% moduleIds.forEach(id => {
+            const on = config.modules?.[id]?.enabled !== false;
+          %>
+            <label><input type="checkbox" name="mod_<%= id %>" <%= on?'checked':'' %> /> <%= id %></label>
+          <% }) %>
+        </div>
+        <input type="hidden" name="modules" value="1" />
+        <button type="submit" style="margin-top:1.25rem">Save & sync commands</button>
+      </form>
+    </main>
+  </div>
+</body>
+</html>

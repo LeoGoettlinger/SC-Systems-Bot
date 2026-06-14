@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, PermissionFlagsBits } = require("discord.js");
+const { SlashCommandBuilder, PermissionFlagsBits, EmbedBuilder } = require("discord.js");
 const { getDb } = require("../../core/database");
 const { moduleGuard } = require("../../core/moduleUtils");
 
@@ -62,27 +62,22 @@ function getSlashCommands() {
   ];
 }
 
-function registerEvents(client) {
-  client.on("messageCreate", async (msg) => {
-    if (!msg.guild || msg.author.bot || !msg.content.startsWith("!")) return;
-    const g = moduleGuard(msg.guild.id, "customcommands");
-    if (!g.ok) return;
-    const name = msg.content.slice(1).split(/\s+/)[0].toLowerCase();
-    const row = getDb().prepare("SELECT response FROM custom_commands WHERE guild_id=? AND name=?").get(msg.guild.id, name);
-    if (!row) return;
-    try {
-      const parsed = JSON.parse(row.response);
-      if (parsed.type === "embed") {
-        const { EmbedBuilder } = require("discord.js");
-        return msg.reply({
-          embeds: [new EmbedBuilder().setTitle(parsed.title).setDescription(parsed.description).setColor(0x5865f2)],
-        });
-      }
-    } catch {
-      /* plain text */
+async function runCustomCommand(msg, name) {
+  const row = getDb().prepare("SELECT response FROM custom_commands WHERE guild_id=? AND name=?").get(msg.guild.id, name);
+  if (!row) return false;
+  try {
+    const parsed = JSON.parse(row.response);
+    if (parsed.type === "embed") {
+      await msg.reply({
+        embeds: [new EmbedBuilder().setTitle(parsed.title).setDescription(parsed.description).setColor(0x5865f2)],
+      });
+      return true;
     }
-    msg.reply(row.response.replace("{user}", msg.author.toString())).catch(() => {});
-  });
+  } catch {
+    /* text */
+  }
+  await msg.reply(row.response.replace("{user}", msg.author.toString())).catch(() => {});
+  return true;
 }
 
-module.exports = { id: "customcommands", getSlashCommands, registerEvents };
+module.exports = { id: "customcommands", getSlashCommands, runCustomCommand };

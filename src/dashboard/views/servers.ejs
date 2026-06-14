@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <%- include('partials/head', { pageTitle: 'Servers' }) %>
+</head>
+<body>
+  <div class="layout">
+    <%- include('partials/sidebar', { page: 'servers' }) %>
+    <main class="main">
+      <h1>Servers</h1>
+      <p class="subtitle"><%= servers.length %> guilds · command count per activated server</p>
+      <div class="card">
+        <table>
+          <tr><th>Server</th><th>ID</th><th>Members</th><th>Status</th><th>Key modules</th><th>Cmds</th><th></th></tr>
+          <% servers.forEach(s => { %>
+            <tr>
+              <td><%= s.name %></td>
+              <td><code><%= s.id %></code></td>
+              <td><%= s.members %></td>
+              <td><span class="badge <%= s.activated ? 'badge-on' : 'badge-off' %>"><%= s.activated ? 'Active' : 'Inactive' %></span></td>
+              <td><%= s.modules === null ? 'ALL' : (Array.isArray(s.modules) ? s.modules.join(', ') : '—') %></td>
+              <td><%= s.commands %>/100</td>
+              <td><a href="/servers/<%= s.id %>">Configure →</a></td>
+            </tr>
+          <% }) %>
+        </table>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

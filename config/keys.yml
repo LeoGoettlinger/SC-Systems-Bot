@@ -2,11 +2,9 @@
 # Generated via /key generate on the admin guild
 
 keys: {}
-# Example:
+# Example module-only key:
 # SC-XXXX-XXXX:
 #   max_servers: 1
-#   expires_at: "2026-12-31T23:59:59Z"  # or null
-#   description: "Partner server"
-#   disabled: false
-#   created_at: "2026-05-17T00:00:00Z"
-#   redemptions: []
+#   modules: [moderation, music, economy]   # omit or null = ALL modules
+#   expires_at: null
+#   description: "Music pack only"
