@@ -1,31 +1,50 @@
-<!DOCTYPE html>
-<html lang="de">
-<head>
-  <%- include('partials/head', { pageTitle: 'Servers' }) %>
-</head>
-<body>
-  <div class="layout">
-    <%- include('partials/sidebar', { page: 'servers' }) %>
-    <main class="main">
-      <h1>Servers</h1>
-      <p class="subtitle"><%= servers.length %> guilds · command count per activated server</p>
-      <div class="card">
-        <table>
-          <tr><th>Server</th><th>ID</th><th>Members</th><th>Status</th><th>Key modules</th><th>Cmds</th><th></th></tr>
-          <% servers.forEach(s => { %>
-            <tr>
-              <td><%= s.name %></td>
-              <td><code><%= s.id %></code></td>
-              <td><%= s.members %></td>
-              <td><span class="badge <%= s.activated ? 'badge-on' : 'badge-off' %>"><%= s.activated ? 'Active' : 'Inactive' %></span></td>
-              <td><%= s.modules === null ? 'ALL' : (Array.isArray(s.modules) ? s.modules.join(', ') : '—') %></td>
-              <td><%= s.commands %>/100</td>
-              <td><a href="/servers/<%= s.id %>">Configure →</a></td>
-            </tr>
-          <% }) %>
-        </table>
-      </div>
-    </main>
+<%- include('partials/layout-start', { page: 'servers', title: 'Servers', subtitle: servers.length + ' guilds · per-server command slots' }) %>
+
+<div class="card">
+  <div class="search-bar">
+    <input type="search" id="serverSearch" placeholder="Search by name or ID…" autocomplete="off" />
+    <div class="filter-pills">
+      <button type="button" class="filter-pill active" data-filter="all">All</button>
+      <button type="button" class="filter-pill" data-filter="active">Active</button>
+      <button type="button" class="filter-pill" data-filter="inactive">Inactive</button>
+    </div>
   </div>
-</body>
-</html>
+  <div class="table-wrap">
+    <table id="serversTable">
+      <thead>
+        <tr><th>Server</th><th>Members</th><th>Status</th><th>Modules</th><th>Commands</th><th></th></tr>
+      </thead>
+      <tbody>
+        <% servers.forEach(s => { %>
+          <tr data-status="<%= s.activated ? 'active' : 'inactive' %>">
+            <td>
+              <div class="guild-cell">
+                <% if (s.icon) { %><img class="guild-icon" src="<%= s.icon %>" alt="" /><% } else { %>
+                  <div class="guild-icon placeholder"><%= s.name.charAt(0) %></div>
+                <% } %>
+                <div>
+                  <div><strong><%= s.name %></strong></div>
+                  <code style="font-size:0.75rem"><%= s.id %></code>
+                </div>
+              </div>
+            </td>
+            <td><%= s.members.toLocaleString() %></td>
+            <td><span class="badge <%= s.activated ? 'badge-on' : 'badge-off' %>"><%= s.activated ? 'Active' : 'Inactive' %></span></td>
+            <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:0.82rem">
+              <%= s.modules === null ? 'ALL' : (Array.isArray(s.modules) ? s.modules.join(', ') : '—') %>
+            </td>
+            <td>
+              <div style="display:flex;align-items:center;gap:0.5rem">
+                <span style="font-size:0.85rem;min-width:42px"><%= s.commands %>/100</span>
+                <div class="progress" style="flex:1"><div class="progress-bar <%= s.commands >= 90 ? 'warn' : '' %>" style="width:<%= s.cmdPct %>%"></div></div>
+              </div>
+            </td>
+            <td><a href="/servers/<%= s.id %>" class="btn ghost sm">Configure</a></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<%- include('partials/layout-end', { pageScript: 'scFilterTable("serverSearch","serversTable"); scFilterPills("serversTable");' }) %>

@@ -1,22 +1,51 @@
-<aside class="sidebar">
-  <div class="brand">SC-Systems</div>
-  <div class="sub">SampleCraft Admin</div>
-  <nav>
-    <a href="/" class="<%= page === 'home' ? 'active' : '' %>">Overview</a>
-    <a href="/keys" class="<%= page === 'keys' ? 'active' : '' %>">Keys</a>
-    <a href="/modules" class="<%= page === 'modules' ? 'active' : '' %>">Modules</a>
-    <a href="/servers" class="<%= page === 'servers' ? 'active' : '' %>">Servers</a>
-    <a href="/broadcast" class="<%= page === 'broadcast' ? 'active' : '' %>">Broadcast</a>
-    <a href="/activities" class="<%= page === 'activities' ? 'active' : '' %>">Activities</a>
-    <a href="/logs" class="<%= page === 'logs' ? 'active' : '' %>">Logs</a>
-    <form method="post" action="/sync-commands" style="padding:0.35rem 1.25rem 0">
-      <button type="submit" class="secondary" style="width:100%;font-size:0.85rem">↻ Sync commands</button>
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-head">
+    <div class="brand-mark">SC</div>
+    <div>
+      <div class="brand">SC-Systems</div>
+      <div class="sub">SampleCraft Admin</div>
+    </div>
+  </div>
+
+  <div class="bot-card" id="botCard">
+    <img class="bot-avatar" id="botAvatar" src="" alt="" width="40" height="40" hidden />
+    <div class="bot-meta">
+      <div class="bot-name" id="botName">Loading…</div>
+      <div class="bot-uptime" id="botUptime">—</div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section">Control</div>
+    <a href="/" class="nav-link <%= page === 'home' ? 'active' : '' %>"><span class="nav-icon">◉</span> Overview</a>
+    <a href="/analytics" class="nav-link <%= page === 'analytics' ? 'active' : '' %>"><span class="nav-icon">▣</span> Analytics</a>
+    <a href="/servers" class="nav-link <%= page === 'servers' ? 'active' : '' %>"><span class="nav-icon">⬡</span> Servers</a>
+    <a href="/keys" class="nav-link <%= page === 'keys' ? 'active' : '' %>"><span class="nav-icon">⎕</span> Keys</a>
+    <a href="/modules" class="nav-link <%= page === 'modules' ? 'active' : '' %>"><span class="nav-icon">▦</span> Modules</a>
+
+    <div class="nav-section">Tools</div>
+    <a href="/social" class="nav-link <%= page === 'social' ? 'active' : '' %>"><span class="nav-icon">◎</span> Social / RSS</a>
+    <a href="/broadcast" class="nav-link <%= page === 'broadcast' ? 'active' : '' %>"><span class="nav-icon">✦</span> Broadcast</a>
+    <a href="/activities" class="nav-link <%= page === 'activities' ? 'active' : '' %>"><span class="nav-icon">↻</span> Activities</a>
+    <a href="/logs" class="nav-link <%= page === 'logs' ? 'active' : '' %>"><span class="nav-icon">≡</span> Logs</a>
+    <a href="/settings" class="nav-link <%= page === 'settings' ? 'active' : '' %>"><span class="nav-icon">⚙</span> Settings</a>
+
+    <form method="post" action="/sync-commands" class="nav-action" data-confirm="Sync slash commands for all guilds? This may take a moment.">
+      <button type="submit" class="btn-sync">↻ Sync commands</button>
     </form>
   </nav>
-  <form method="post" action="/logout" style="padding:1rem 1.25rem 0">
+
+  <div class="sidebar-foot">
     <% if (typeof user !== 'undefined' && user) { %>
-      <p style="padding:0 0 0.5rem;font-size:0.8rem;color:var(--muted)">Logged in as<br><strong style="color:var(--text)"><%= user.username %></strong></p>
+      <div class="user-chip">
+        <span class="user-dot"></span>
+        <span class="user-name"><%= user.username %></span>
+      </div>
+    <% } else { %>
+      <div class="user-chip muted">Password session</div>
     <% } %>
-    <button type="submit" class="secondary" style="width:100%">Logout</button>
-  </form>
+    <form method="post" action="/logout">
+      <button type="submit" class="btn-logout">Sign out</button>
+    </form>
+  </div>
 </aside>

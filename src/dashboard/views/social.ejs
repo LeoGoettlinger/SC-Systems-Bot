@@ -1,0 +1,60 @@
+<%- include('partials/layout-start', { page: 'social', title: 'Social / RSS', subtitle: 'Manage RSS feeds across activated servers' }) %>
+
+<div class="grid-2">
+  <div class="card">
+    <h2 class="card-title">Add RSS feed</h2>
+    <form method="post" action="/social/add">
+      <label>Server</label>
+      <select name="guild_id" required>
+        <option value="">Select server…</option>
+        <% guilds.forEach(g => { %>
+          <option value="<%= g.id %>"><%= g.name %> (<%= g.id %>)</option>
+        <% }) %>
+      </select>
+      <label>RSS URL</label>
+      <input type="url" name="url" required placeholder="https://example.com/feed.xml" />
+      <label>Channel ID (snowflake)</label>
+      <input name="channel_id" required placeholder="Discord channel ID" />
+      <button type="submit" style="margin-top:1rem">Add feed</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">Tips</h2>
+    <ul class="info-list">
+      <li><span class="k">Test in Discord</span><span><code>/social test</code></span></li>
+      <li><span class="k">Interval</span><span>modules/social.yml</span></li>
+      <li><span class="k">First poll</span><span>Skips spam on add</span></li>
+    </ul>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Active feeds (<%= feeds.length %>)</h2>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>ID</th><th>Server</th><th>Channel</th><th>URL</th><th></th></tr></thead>
+      <tbody>
+        <% feeds.forEach(f => { %>
+          <tr>
+            <td><code><%= f.id %></code></td>
+            <td><%= f.guildName %></td>
+            <td><code>#<%= f.channelName %></code></td>
+            <td style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.82rem;color:var(--muted)"><%= f.url %></td>
+            <td>
+              <form method="post" action="/social/remove" data-confirm="Remove this RSS feed?">
+                <input type="hidden" name="id" value="<%= f.id %>" />
+                <button type="submit" class="danger sm">Remove</button>
+              </form>
+            </td>
+          </tr>
+        <% }) %>
+        <% if (!feeds.length) { %><tr><td colspan="5" class="table-empty">No RSS feeds — add one above or use <code>/social addrss</code></td></tr><% } %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<%- include('partials/layout-end') %>

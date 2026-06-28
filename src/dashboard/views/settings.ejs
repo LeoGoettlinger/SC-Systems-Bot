@@ -1,0 +1,49 @@
+<%- include('partials/layout-start', { page: 'settings', title: 'Settings', subtitle: 'Setup checklist & environment status' }) %>
+
+<div class="grid-2">
+  <div class="card">
+    <h2 class="card-title">Setup checklist</h2>
+    <p class="card-desc">Complete these before production deployment</p>
+    <ul class="info-list">
+      <% checklist.forEach(item => { %>
+        <li>
+          <span class="k"><%= item.label %></span>
+          <span class="badge <%= item.ok ? 'badge-on' : 'badge-off' %>"><%= item.ok ? 'OK' : 'TODO' %></span>
+        </li>
+      <% }) %>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">Runtime</h2>
+    <ul class="info-list">
+      <li><span class="k">Bot</span><span><%= stats.botTag %></span></li>
+      <li><span class="k">Node.js</span><span><%= process.version %></span></li>
+      <li><span class="k">Uptime</span><span><%= stats.uptimeFmt %></span></li>
+      <li><span class="k">Memory</span><span><%= stats.memoryMb %> MB</span></li>
+      <li><span class="k">Guilds</span><span><%= stats.guilds %></span></li>
+      <li><span class="k">Default language</span><span><%= config.default_language || 'de' %></span></li>
+    </ul>
+  </div>
+</div>
+
+<div class="card">
+  <h2 class="card-title">Environment variables</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Variable</th><th>Purpose</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td><code>DISCORD_TOKEN</code></td><td>Bot login</td><td><span class="badge <%= process.env.DISCORD_TOKEN ? 'badge-on' : 'badge-off' %>"><%= process.env.DISCORD_TOKEN ? 'Set' : 'Missing' %></span></td></tr>
+        <tr><td><code>DASHBOARD_PASSWORD</code></td><td>Password login</td><td><span class="badge <%= process.env.DASHBOARD_PASSWORD ? 'badge-on' : 'badge-warn' %>"><%= process.env.DASHBOARD_PASSWORD ? 'Set' : 'Optional' %></span></td></tr>
+        <tr><td><code>DISCORD_CLIENT_SECRET</code></td><td>OAuth login</td><td><span class="badge <%= process.env.DISCORD_CLIENT_SECRET ? 'badge-on' : 'badge-warn' %>"><%= process.env.DISCORD_CLIENT_SECRET ? 'Set' : 'Optional' %></span></td></tr>
+        <tr><td><code>SESSION_SECRET</code></td><td>Session signing</td><td><span class="badge <%= process.env.SESSION_SECRET ? 'badge-on' : 'badge-warn' %>"><%= process.env.SESSION_SECRET ? 'Set' : 'Auto' %></span></td></tr>
+        <tr><td><code>SPOTIFY_CLIENT_ID</code></td><td>Music Spotify</td><td><span class="badge <%= process.env.SPOTIFY_CLIENT_ID ? 'badge-on' : 'badge-muted' %>"><%= process.env.SPOTIFY_CLIENT_ID ? 'Set' : 'Off' %></span></td></tr>
+        <tr><td><code>DASHBOARD_TRUST_PROXY</code></td><td>Trust X-Forwarded-* behind proxy</td><td><span class="badge <%= process.env.DASHBOARD_TRUST_PROXY === 'true' ? 'badge-on' : 'badge-muted' %>"><%= process.env.DASHBOARD_TRUST_PROXY === 'true' ? 'On' : 'Off' %></span></td></tr>
+        <tr><td><code>DASHBOARD_SECURE_COOKIE</code></td><td>Secure session cookie (HTTPS)</td><td><span class="badge <%= process.env.DASHBOARD_SECURE_COOKIE === 'true' ? 'badge-on' : 'badge-muted' %>"><%= process.env.DASHBOARD_SECURE_COOKIE === 'true' ? 'On' : 'Off' %></span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="card-desc" style="margin-top:1rem;margin-bottom:0">Production: set <code>DASHBOARD_TRUST_PROXY=true</code> and <code>DASHBOARD_SECURE_COOKIE=true</code> behind HTTPS.</p>
+</div>
+
+<%- include('partials/layout-end') %>

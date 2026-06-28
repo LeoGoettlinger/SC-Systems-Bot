@@ -1,28 +1,53 @@
-<!DOCTYPE html>
-<html lang="de">
-<head>
-  <%- include('partials/head', { pageTitle: 'Logs' }) %>
-</head>
-<body>
-  <div class="layout">
-    <%- include('partials/sidebar', { page: 'logs' }) %>
-    <main class="main">
-      <h1>Logs</h1>
-      <div class="card">
-        <h2>bot.log</h2>
-        <pre class="log"><%= tail || 'No logs yet.' %></pre>
-      </div>
-      <div class="card">
-        <h2>Policy violations</h2>
-        <table>
-          <tr><th>ID</th><th>Event</th><th>Detail</th><th>Time</th></tr>
-          <% policy.forEach(p => { %>
-            <tr><td><%= p.id %></td><td><%= p.event %></td><td><%= p.detail %></td><td><%= new Date(p.created_at).toLocaleString() %></td></tr>
-          <% }) %>
-          <% if (!policy.length) { %><tr><td colspan="4" style="color:var(--muted)">Clean</td></tr><% } %>
-        </table>
-      </div>
-    </main>
+<%- include('partials/layout-start', { page: 'logs', title: 'Logs', subtitle: 'Bot log · policy · modlog' }) %>
+
+<div class="grid-2">
+  <div class="card" style="grid-column:1/-1">
+    <div class="card-header">
+      <h2 class="card-title">bot.log</h2>
+      <span class="badge badge-muted">Auto-refresh 5s</span>
+    </div>
+    <pre class="log" id="logTail" data-autorefresh="true"><%= tail || 'No logs yet.' %></pre>
   </div>
-</body>
-</html>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2 class="card-title">Policy violations</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Event</th><th>Detail</th><th>Time</th></tr></thead>
+        <tbody>
+          <% policy.forEach(p => { %>
+            <tr>
+              <td><span class="badge badge-off"><%= p.event %></span></td>
+              <td style="font-size:0.82rem;color:var(--muted)"><%= p.detail %></td>
+              <td style="font-size:0.8rem;white-space:nowrap"><%= new Date(p.created_at).toLocaleString() %></td>
+            </tr>
+          <% }) %>
+          <% if (!policy.length) { %><tr><td colspan="3" class="table-empty">No policy violations ✓</td></tr><% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">Recent modlog</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Action</th><th>Detail</th><th>Time</th></tr></thead>
+        <tbody>
+          <% modlog.forEach(m => { %>
+            <tr>
+              <td><strong><%= m.action %></strong></td>
+              <td style="font-size:0.82rem;color:var(--muted)"><%= m.detail %></td>
+              <td style="font-size:0.8rem;white-space:nowrap"><%= new Date(m.created_at).toLocaleString() %></td>
+            </tr>
+          <% }) %>
+          <% if (!modlog.length) { %><tr><td colspan="3" class="table-empty">No modlog entries yet</td></tr><% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<%- include('partials/layout-end') %>

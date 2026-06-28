@@ -126,9 +126,18 @@ See **[docs/MUSIC.md](docs/MUSIC.md)** for full Lavalink + Spotify setup.
 
 See **[docs/DASHBOARD.md](docs/DASHBOARD.md)** for Discord OAuth setup.
 
-1. Set `DISCORD_CLIENT_SECRET` + `BOT_OWNER_ID` in `.env` (OAuth) or `DASHBOARD_PASSWORD` (password)
-2. Add redirect `http://127.0.0.1:3921/auth/callback` in Discord Developer Portal
-3. Start bot → open `http://127.0.0.1:3921`
+**v2 Admin Panel** at `http://127.0.0.1:3921`:
+
+- Live overview with bot status, ping, RAM
+- **Analytics** — module command usage, servers near 100-cmd limit
+- **Servers** — search, filter, guild icons, command progress bars
+- **Server detail** — tabbed config (general, channels, modules, commands)
+- **Keys** — copy-to-clipboard, module-only keys
+- **Settings** — setup checklist, env status
+- **Social / RSS** — manage feeds from the web UI
+- **Server export** — download guild config YAML
+- **Logs** — auto-refresh, policy + modlog tables
+- Discord OAuth + password fallback
 
 ### Module-only keys
 

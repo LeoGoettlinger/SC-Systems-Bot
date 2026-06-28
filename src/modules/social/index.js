@@ -17,7 +17,10 @@ function scheduleFeeds(client) {
   logger.info(`Social RSS cron: every ${mins} min`);
 }
 
+const { isPrimaryShard } = require("../../core/shardUtils");
+
 function onLoad(client) {
+  if (!isPrimaryShard(client)) return;
   scheduleFeeds(client);
 }
 

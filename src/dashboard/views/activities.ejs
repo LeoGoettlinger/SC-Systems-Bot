@@ -1,23 +1,15 @@
-<!DOCTYPE html>
-<html lang="de">
-<head>
-  <%- include('partials/head', { pageTitle: 'Activities' }) %>
-</head>
-<body>
-  <div class="layout">
-    <%- include('partials/sidebar', { page: 'activities' }) %>
-    <main class="main">
-      <%- include('partials/flash') %>
-      <h1>Rotating activities</h1>
-      <p class="subtitle">Hot-reloads every ~3s rotation cycle</p>
-      <div class="card">
-        <form method="post">
-          <label>config/activities.yml</label>
-          <textarea name="content" rows="22" style="font-family:monospace;font-size:0.85rem"><%= raw %></textarea>
-          <button type="submit" style="margin-top:1rem">Save</button>
-        </form>
-      </div>
-    </main>
-  </div>
-</body>
-</html>
+<%- include('partials/layout-start', { page: 'activities', title: 'Activities', subtitle: 'Rotating bot presence · hot-reload every ~3s' }) %>
+
+<div class="card">
+  <p class="card-desc">Edit <code>config/activities.yml</code> — changes apply live without restart. Only editable via file/dashboard (no Discord command).</p>
+  <form method="post">
+    <label>activities.yml</label>
+    <textarea name="content" rows="24" class="mono" style="font-family:ui-monospace,monospace;font-size:0.82rem"><%= raw %></textarea>
+    <div style="display:flex;gap:0.65rem;margin-top:1rem">
+      <button type="submit">Save & hot-reload</button>
+      <a href="/" class="btn btn-secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+
+<%- include('partials/layout-end') %>

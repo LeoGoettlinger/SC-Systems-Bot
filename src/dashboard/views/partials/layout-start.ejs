@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+  <%- include('head', { pageTitle: typeof title !== 'undefined' ? title : 'Dashboard' }) %>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+    <%- include('sidebar', { page: typeof page !== 'undefined' ? page : '' }) %>
+    <div class="main-column">
+      <header class="topbar">
+        <button type="button" class="icon-btn mobile-menu" id="menuToggle" aria-label="Menu">☰</button>
+        <div class="topbar-titles">
+          <h1 class="page-title"><%= typeof title !== 'undefined' ? title : 'Dashboard' %></h1>
+          <% if (typeof subtitle !== 'undefined' && subtitle) { %>
+            <p class="page-subtitle"><%= subtitle %></p>
+          <% } %>
+        </div>
+        <div class="topbar-status" id="liveStatus">
+          <span class="status-dot online"></span>
+          <span class="status-ping" id="topPing">—</span>
+        </div>
+      </header>
+      <main class="main-content">
+        <%- include('flash') %>

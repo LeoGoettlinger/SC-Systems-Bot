@@ -1,0 +1,63 @@
+<%- include('partials/layout-start', { page: 'analytics', title: 'Analytics', subtitle: 'Command usage & activation metrics' }) %>
+
+<div class="grid">
+  <div class="stat-card accent-green"><div class="num"><%= stats.activated %></div><div class="lbl">Activated guilds</div></div>
+  <div class="stat-card"><div class="num"><%= stats.inactive %></div><div class="lbl">Pending activation</div></div>
+  <div class="stat-card accent-warn"><div class="num"><%= stats.nearLimit %></div><div class="lbl">Near cmd limit</div></div>
+  <div class="stat-card"><div class="num"><%= stats.avgCommandsPerGuild %></div><div class="lbl">Avg commands</div></div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2 class="card-title">Module command slots (aggregated)</h2>
+    <p class="card-desc">How many slash commands each module consumes across activated guilds</p>
+    <% if (topModules.length) {
+      const max = topModules[0][1];
+      topModules.slice(0, 12).forEach(([mod, count]) => { %>
+      <div class="chart-bar-row">
+        <div class="chart-bar-label"><strong><%= mod %></strong><span><%= count %> cmds</span></div>
+        <div class="progress"><div class="progress-bar" style="width:<%= Math.round((count/max)*100) %>%"></div></div>
+      </div>
+    <% }); } else { %>
+      <p style="color:var(--muted)">No activated servers yet.</p>
+    <% } %>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">Activation overview</h2>
+    <ul class="info-list">
+      <li><span class="k">Total guilds</span><span><%= stats.guilds %></span></li>
+      <li><span class="k">Activation rate</span><span><%= stats.guilds ? Math.round((stats.activated/stats.guilds)*100) : 0 %>%</span></li>
+      <li><span class="k">Total members</span><span><%= stats.members.toLocaleString() %></span></li>
+      <li><span class="k">Active keys</span><span><%= stats.keys %></span></li>
+      <li><span class="k">Modules enabled</span><span><%= stats.enabledModules %> / <%= stats.modules %></span></li>
+    </ul>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Servers near command limit (≥90)</h2>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Server</th><th>Commands</th><th>Usage</th><th></th></tr></thead>
+      <tbody>
+        <% const near = servers.filter(s => s.commands >= 90);
+        if (near.length) {
+          near.forEach(s => { %>
+          <tr>
+            <td><div class="guild-cell"><% if (s.icon) { %><img class="guild-icon" src="<%= s.icon %>" alt="" /><% } else { %><div class="guild-icon placeholder"><%= s.name.charAt(0) %></div><% } %><span><%= s.name %></span></div></td>
+            <td><%= s.commands %>/100</td>
+            <td><div class="progress"><div class="progress-bar <%= s.commands >= 98 ? 'danger' : 'warn' %>" style="width:<%= s.cmdPct %>%"></div></div></td>
+            <td><a href="/servers/<%= s.id %>">Configure →</a></td>
+          </tr>
+        <% }); } else { %>
+          <tr><td colspan="4" class="table-empty">All servers within safe limits ✓</td></tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<%- include('partials/layout-end') %>

@@ -20,6 +20,7 @@ const prefixRegistry = require("./core/prefixRegistry");
 const { getModuleForPrefix } = prefixRegistry;
 const { moduleGuard } = require("./core/moduleUtils");
 const { registerMessageTracking } = require("./core/messageTracking");
+const { isPrimaryShard } = require("./core/shardUtils");
 const { ROOT } = require("./core/paths");
 
 const client = new Client({

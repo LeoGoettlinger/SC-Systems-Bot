@@ -1,48 +1,84 @@
-<!DOCTYPE html>
-<html lang="de">
-<head>
-  <%- include('partials/head', { pageTitle: 'Overview' }) %>
-</head>
-<body>
-  <div class="layout">
-    <%- include('partials/sidebar', { page: 'home' }) %>
-    <main class="main">
-      <%- include('partials/flash') %>
-      <h1>Overview</h1>
-      <p class="subtitle">Ultimate Purpose Discord Bot – control center</p>
-      <div class="grid">
-        <div class="stat"><div class="num" id="s-guilds"><%= stats.guilds %></div><div class="lbl">Guilds</div></div>
-        <div class="stat"><div class="num" id="s-act"><%= stats.activated %></div><div class="lbl">Activated</div></div>
-        <div class="stat"><div class="num" id="s-keys"><%= stats.keys %></div><div class="lbl">Keys</div></div>
-        <div class="stat"><div class="num" id="s-mod"><%= stats.modules %></div><div class="lbl">Modules</div></div>
-        <div class="stat"><div class="num" id="s-avg">—</div><div class="lbl">Avg cmds/guild</div></div>
-        <div class="stat"><div class="num" id="s-ping"><%= stats.ping %>ms</div><div class="lbl">Ping</div></div>
-        <div class="stat"><div class="num" id="s-mem"><%= stats.memory %>MB</div><div class="lbl">RAM</div></div>
-      </div>
-      <div class="card">
-        <h2>Command limit strategy</h2>
-        <p><span class="badge badge-on">Global ×5</span> activate, credits, language, prefix, help</p>
-        <p><span class="badge badge-on">Admin guild ×3</span> key, module, broadcast</p>
-        <p><span class="badge badge-on">Per guild ×100</span> licensed module commands only</p>
-        <p style="color:var(--muted);font-size:0.9rem;margin-top:0.75rem">Prefix commands: unlimited · Module keys · Sync via sidebar</p>
-        <form method="post" action="/sync-commands" style="margin-top:0.75rem">
-          <button type="submit" class="secondary">↻ Sync all guild commands</button>
-        </form>
-      </div>
-    </main>
+<%- include('partials/layout-start', { page: 'home', title: 'Overview', subtitle: 'Ultimate Purpose Discord Bot · control center' }) %>
+
+<div class="grid">
+  <div class="stat-card"><div class="num" id="s-guilds"><%= stats.guilds %></div><div class="lbl">Guilds</div></div>
+  <div class="stat-card accent-green"><div class="num" id="s-act"><%= stats.activated %></div><div class="lbl">Activated</div></div>
+  <div class="stat-card"><div class="num" id="s-inact"><%= stats.inactive %></div><div class="lbl">Inactive</div></div>
+  <div class="stat-card"><div class="num" id="s-members"><%= stats.members.toLocaleString() %></div><div class="lbl">Members</div></div>
+  <div class="stat-card"><div class="num" id="s-keys"><%= stats.keys %></div><div class="lbl">Keys</div></div>
+  <div class="stat-card"><div class="num" id="s-mod"><%= stats.enabledModules %></div><div class="lbl">Modules ON</div></div>
+  <div class="stat-card"><div class="num" id="s-avg"><%= stats.avgCommandsPerGuild %></div><div class="lbl">Avg cmds/guild</div></div>
+  <div class="stat-card accent-warn"><div class="num" id="s-near"><%= stats.nearLimit %></div><div class="lbl">Near 100 limit</div></div>
+  <div class="stat-card"><div class="num" id="s-ping"><%= stats.ping %>ms</div><div class="lbl">Ping</div></div>
+  <div class="stat-card"><div class="num" id="s-mem"><%= stats.memoryMb %>MB</div><div class="lbl">RAM</div></div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Quick actions</h2>
+    </div>
+    <div class="quick-actions">
+      <a href="/keys" class="btn btn-secondary">+ New key</a>
+      <a href="/servers" class="btn btn-secondary">Manage servers</a>
+      <a href="/broadcast" class="btn btn-secondary">Broadcast</a>
+      <a href="/analytics" class="btn btn-secondary">Analytics</a>
+      <a href="/settings" class="btn btn-secondary">Settings</a>
+      <form method="post" action="/sync-commands" style="display:inline" data-confirm="Sync slash commands for all guilds? This may take a moment.">
+        <button type="submit" class="secondary">↻ Sync commands</button>
+      </form>
+    </div>
   </div>
-  <script>
-    setInterval(async () => {
-      try {
-        const r = await fetch('/api/stats');
-        const d = await r.json();
-        document.getElementById('s-guilds').textContent = d.guilds;
-        document.getElementById('s-act').textContent = d.activated;
-        document.getElementById('s-avg').textContent = d.avgCommandsPerGuild ?? '—';
-        document.getElementById('s-ping').textContent = d.ping + 'ms';
-        document.getElementById('s-mem').textContent = d.memoryMb + 'MB';
-      } catch {}
-    }, 10000);
-  </script>
-</body>
-</html>
+
+  <div class="card">
+    <h2 class="card-title">Bot status</h2>
+    <ul class="info-list">
+      <li><span class="k">Bot</span><span><%= stats.botTag %></span></li>
+      <li><span class="k">Uptime</span><span><%= stats.uptimeFmt %></span></li>
+      <li><span class="k">Memory</span><span><%= stats.memoryMb %> MB</span></li>
+      <li><span class="k">WebSocket</span><span><%= stats.ping %> ms</span></li>
+    </ul>
+  </div>
+</div>
+
+<% if (recentPolicy && recentPolicy.length) { %>
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Recent policy events</h2>
+    <a href="/logs" class="btn btn-secondary">View all logs</a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Event</th><th>Detail</th><th>When</th></tr></thead>
+      <tbody>
+        <% recentPolicy.forEach(row => { %>
+          <tr>
+            <td><span class="badge badge-warn"><%= row.event %></span></td>
+            <td style="color:var(--muted);font-size:0.85rem"><%= row.detail || '—' %></td>
+            <td style="font-size:0.82rem;color:var(--muted)"><%= row.created_at %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+<% } %>
+
+<div class="card">
+  <h2 class="card-title">Command limit strategy</h2>
+  <p class="card-desc">Discord allows 100 slash commands per guild — SC-Systems splits intelligently:</p>
+  <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:1rem">
+    <span class="badge badge-on">Global ×5</span>
+    <span class="badge badge-muted">activate · credits · language · prefix · help</span>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:1rem">
+    <span class="badge badge-on">Admin guild ×3</span>
+    <span class="badge badge-muted">key · module · broadcast</span>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:0.5rem">
+    <span class="badge badge-on">Per guild ×100</span>
+    <span class="badge badge-muted">Licensed modules only · Prefix unlimited</span>
+  </div>
+</div>
+
+<%- include('partials/layout-end') %>

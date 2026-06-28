@@ -4,6 +4,17 @@ const { moduleGuard } = require("../../core/moduleUtils");
 
 const spamMap = new Map();
 
+function onLoad() {
+  setInterval(() => {
+    const now = Date.now();
+    for (const [key, arr] of spamMap) {
+      const recent = arr.filter((t) => now - t < 10_000);
+      if (recent.length) spamMap.set(key, recent);
+      else spamMap.delete(key);
+    }
+  }, 60_000);
+}
+
 function getSlashCommands() {
   return [
     {
@@ -77,4 +88,4 @@ function registerEvents(client) {
   });
 }
 
-module.exports = { id: "automod", getSlashCommands, registerEvents };
+module.exports = { id: "automod", onLoad, getSlashCommands, registerEvents };

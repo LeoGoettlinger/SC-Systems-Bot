@@ -3,7 +3,10 @@ const ms = require("ms");
 const { getDb } = require("../../core/database");
 const { moduleGuard } = require("../../core/moduleUtils");
 
+const { isPrimaryShard } = require("../../core/shardUtils");
+
 function onLoad(client) {
+  if (!isPrimaryShard(client)) return;
   setInterval(() => tick(client), 15_000);
 }
 

@@ -2,18 +2,18 @@ const express = require("express");
 const session = require("express-session");
 const path = require("path");
 const fs = require("fs");
-const { CONFIG, LOGS } = require("../core/paths");
+const { CONFIG } = require("../core/paths");
 const configManager = require("../core/configManager");
 const keySystem = require("../core/keySystem");
 const logger = require("../core/logger");
 const moduleLoader = require("../loaders/moduleLoader");
 const { getDb } = require("../core/database");
+const oauth = require("./oauth");
+const helpers = require("./helpers");
 
 const loginAttempts = new Map();
 const MAX_LOGIN_ATTEMPTS = 8;
 const LOCKOUT_MS = 15 * 60 * 1000;
-
-const oauth = require("./oauth");
 
 function getPassword() {
   return (
@@ -38,10 +38,6 @@ function takeFlash(req) {
   return f || null;
 }
 
-function listModuleIds() {
-  return Object.keys(configManager.cache.modules?.modules || {}).sort();
-}
-
 function checkLoginRate(ip) {
   const rec = loginAttempts.get(ip) || { count: 0, lockedUntil: 0 };
   if (Date.now() < rec.lockedUntil) return { ok: false, wait: rec.lockedUntil - Date.now() };
@@ -61,6 +57,13 @@ function render(res, view, data) {
   res.render(view, data);
 }
 
+function loginOpts() {
+  return {
+    oauthEnabled: oauth.getOAuthConfig().enabled && !!process.env.DISCORD_CLIENT_SECRET,
+    passwordFallback: oauth.getOAuthConfig().allowPasswordFallback,
+  };
+}
+
 function launch(client) {
   const dashCfg = configManager.cache.dashboard?.dashboard || {};
   if (dashCfg.enabled === false) {
@@ -72,6 +75,7 @@ function launch(client) {
   app.set("view engine", "ejs");
   app.set("views", path.join(__dirname, "views"));
   app.disable("x-powered-by");
+  if (process.env.DASHBOARD_TRUST_PROXY === "true") app.set("trust proxy", 1);
   app.use(express.urlencoded({ extended: true, limit: "1mb" }));
   app.use(express.json({ limit: "1mb" }));
   app.use("/static", express.static(path.join(__dirname, "public")));
@@ -86,14 +90,19 @@ function launch(client) {
       secret: process.env.SESSION_SECRET || `${getPassword()}-sc-systems-v2`,
       resave: false,
       saveUninitialized: false,
-      cookie: { maxAge: 7 * 24 * 60 * 60 * 1000, httpOnly: true, sameSite: "lax" },
+      cookie: {
+        maxAge: 7 * 24 * 60 * 60 * 1000,
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.DASHBOARD_SECURE_COOKIE === "true",
+      },
     })
   );
   app.use((req, res, next) => {
     req.client = client;
     res.locals.flash = takeFlash(req);
     res.locals.user = req.session?.user || null;
-    res.locals.oauthEnabled = oauth.getOAuthConfig().enabled && !!process.env.DISCORD_CLIENT_SECRET;
+    res.locals.oauthEnabled = loginOpts().oauthEnabled;
     next();
   });
 
@@ -110,25 +119,19 @@ function launch(client) {
     render(res, "login", {
       error: req.query.error ? errMap[req.query.error] || "Login error" : null,
       page: "login",
-      oauthEnabled: oauth.getOAuthConfig().enabled && !!process.env.DISCORD_CLIENT_SECRET,
-      passwordFallback: oauth.getOAuthConfig().allowPasswordFallback,
+      ...loginOpts(),
     });
   });
 
   app.post("/login", (req, res) => {
     if (!oauth.getOAuthConfig().allowPasswordFallback) {
-      return render(res, "login", { error: "Password login disabled. Use Discord.", page: "login", oauthEnabled: true, passwordFallback: false });
+      return render(res, "login", { error: "Password login disabled. Use Discord.", page: "login", ...loginOpts() });
     }
     const ip = req.ip || "local";
     const rate = checkLoginRate(ip);
     if (!rate.ok) {
       const mins = Math.ceil(rate.wait / 60000);
-      return render(res, "login", {
-        error: `Too many attempts. Wait ${mins} min.`,
-        page: "login",
-        oauthEnabled: oauth.getOAuthConfig().enabled && !!process.env.DISCORD_CLIENT_SECRET,
-        passwordFallback: oauth.getOAuthConfig().allowPasswordFallback,
-      });
+      return render(res, "login", { error: `Too many attempts. Wait ${mins} min.`, page: "login", ...loginOpts() });
     }
     if (req.body.password === getPassword()) {
       loginAttempts.delete(ip);
@@ -138,12 +141,7 @@ function launch(client) {
       return res.redirect("/");
     }
     recordLoginFail(ip, rate.rec);
-    render(res, "login", {
-      error: "Invalid password",
-      page: "login",
-      oauthEnabled: oauth.getOAuthConfig().enabled && !!process.env.DISCORD_CLIENT_SECRET,
-      passwordFallback: oauth.getOAuthConfig().allowPasswordFallback,
-    });
+    render(res, "login", { error: "Invalid password", page: "login", ...loginOpts() });
   });
 
   app.post("/logout", requireAuth, (req, res) => {
@@ -151,48 +149,83 @@ function launch(client) {
   });
 
   app.get("/api/stats", requireAuth, (req, res) => {
-    let activated = 0;
-    let cmdTotal = 0;
-    for (const [, g] of client.guilds.cache) {
-      if (keySystem.isGuildActivated(g.id)) {
-        activated++;
-        cmdTotal += moduleLoader.getGuildCommandStats(g.id).total;
+    res.json(helpers.getOverviewStats(req.client));
+  });
+
+  app.get("/api/logs/tail", requireAuth, (req, res) => {
+    res.json({ tail: helpers.readLogTail(350) });
+  });
+
+  app.get("/api/guilds", requireAuth, (req, res) => {
+    res.json(helpers.buildGuildRows(req.client));
+  });
+
+  app.get("/api/analytics", requireAuth, (req, res) => {
+    const moduleUsage = {};
+    let totalCmds = 0;
+    for (const row of helpers.buildGuildRows(req.client)) {
+      if (!row.activated) continue;
+      const stats = moduleLoader.getGuildCommandStats(row.id);
+      totalCmds += stats.total;
+      for (const [mod, n] of Object.entries(stats.byModule || {})) {
+        moduleUsage[mod] = (moduleUsage[mod] || 0) + n;
       }
     }
+    const topModules = Object.entries(moduleUsage)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 15);
     res.json({
-      guilds: client.guilds.cache.size,
-      activated,
-      keys: Object.keys(keySystem.getKeys()).length,
-      modules: listModuleIds().length,
-      ping: client.ws.ping,
-      uptime: Math.floor(process.uptime()),
-      memoryMb: Math.round(process.memoryUsage().heapUsed / 1024 / 1024),
-      avgCommandsPerGuild: activated ? Math.round(cmdTotal / activated) : 0,
+      moduleUsage: topModules,
+      totalCmds,
+      serverConfigs: helpers.countServerConfigs(),
+      ...helpers.getOverviewStats(req.client),
     });
   });
 
   app.get("/", requireAuth, (req, res) => {
-    let activated = 0;
-    for (const [, g] of client.guilds.cache) {
-      if (keySystem.isGuildActivated(g.id)) activated++;
+    let recentPolicy = [];
+    try {
+      recentPolicy = getDb().prepare("SELECT event, detail, created_at FROM policy_log ORDER BY id DESC LIMIT 5").all();
+    } catch {
+      /* */
     }
     render(res, "home", {
       page: "home",
-      query: req.query,
-      stats: {
-        guilds: client.guilds.cache.size,
-        activated,
-        keys: Object.keys(keySystem.getKeys()).length,
-        modules: listModuleIds().length,
-        ping: client.ws.ping,
-        uptime: Math.floor(process.uptime()),
-        memory: Math.round(process.memoryUsage().heapUsed / 1024 / 1024),
-      },
+      title: "Overview",
+      subtitle: "Ultimate Purpose Discord Bot · control center",
+      stats: helpers.getOverviewStats(req.client),
+      recentPolicy,
+    });
+  });
+
+  app.get("/analytics", requireAuth, (req, res) => {
+    const moduleUsage = {};
+    for (const row of helpers.buildGuildRows(req.client)) {
+      if (!row.activated) continue;
+      const stats = moduleLoader.getGuildCommandStats(row.id);
+      for (const [mod, n] of Object.entries(stats.byModule || {})) {
+        moduleUsage[mod] = (moduleUsage[mod] || 0) + n;
+      }
+    }
+    const topModules = Object.entries(moduleUsage).sort((a, b) => b[1] - a[1]);
+    render(res, "analytics", {
+      page: "analytics",
+      title: "Analytics",
+      subtitle: "Command usage & activation metrics",
+      stats: helpers.getOverviewStats(req.client),
+      topModules,
+      servers: helpers.buildGuildRows(req.client),
     });
   });
 
   app.get("/keys", requireAuth, (req, res) => {
-    render(res, "keys", { page: "keys", keys: keySystem.getKeys(), moduleIds: listModuleIds() });
+    render(res, "keys", {
+      page: "keys",
+      title: "Activation Keys",
+      subtitle: "Full bot or module-only · free keys only",
+      keys: helpers.enrichKeys(keySystem.getKeys()),
+      moduleIds: helpers.listModuleIds(),
+    });
   });
 
   app.post("/keys/create", requireAuth, (req, res) => {
@@ -224,7 +257,12 @@ function launch(client) {
   });
 
   app.get("/modules", requireAuth, (req, res) => {
-    render(res, "modules", { page: "modules", modules: configManager.cache.modules?.modules || {} });
+    render(res, "modules", {
+      page: "modules",
+      title: "Global Modules",
+      subtitle: "Hot-reload · affects all servers",
+      modules: configManager.cache.modules?.modules || {},
+    });
   });
 
   app.post("/modules/toggle", requireAuth, async (req, res) => {
@@ -234,42 +272,44 @@ function launch(client) {
       mods.modules[name].enabled = enabled === "true";
       configManager.writeYaml(path.join(CONFIG, "modules.yml"), mods);
       configManager.loadAll();
-      await moduleLoader.reloadAll(client);
+      await moduleLoader.reloadAll(req.client);
       flash(req, "success", `${name} → ${enabled === "true" ? "ON" : "OFF"}`);
     }
     res.redirect("/modules");
   });
 
   app.get("/servers", requireAuth, (req, res) => {
-    const list = [];
-    for (const [, g] of client.guilds.cache) {
-      const sc = configManager.getServerConfig(g.id);
-      const cmdStats = moduleLoader.getGuildCommandStats(g.id);
-      list.push({
-        id: g.id,
-        name: g.name,
-        members: g.memberCount,
-        activated: sc.activated,
-        key: sc.activation_key,
-        modules: sc.licensed_modules ?? keySystem.getLicensedModules(g.id),
-        commands: cmdStats.total,
-      });
-    }
-    list.sort((a, b) => a.name.localeCompare(b.name));
-    render(res, "servers", { page: "servers", servers: list });
+    render(res, "servers", {
+      page: "servers",
+      title: "Servers",
+      subtitle: `${req.client.guilds.cache.size} guilds · per-server command slots`,
+      servers: helpers.buildGuildRows(req.client),
+    });
+  });
+
+  app.get("/servers/:id/export", requireAuth, (req, res) => {
+    const YAML = require("yaml");
+    const sc = configManager.getServerConfig(req.params.id);
+    const guild = req.client.guilds.cache.get(req.params.id);
+    res.setHeader("Content-Type", "application/x-yaml");
+    res.setHeader("Content-Disposition", `attachment; filename="server-${req.params.id}.yml"`);
+    res.send(YAML.stringify(sc));
   });
 
   app.get("/servers/:id", requireAuth, (req, res) => {
-    const guild = client.guilds.cache.get(req.params.id);
+    const guild = req.client.guilds.cache.get(req.params.id);
     if (!guild) return res.status(404).send("Guild not found");
     const sc = configManager.getServerConfig(guild.id);
     const cmdStats = moduleLoader.getGuildCommandStats(guild.id);
     render(res, "server-detail", {
       page: "servers",
-      guild: { id: guild.id, name: guild.name, icon: guild.iconURL() },
+      title: guild.name,
+      subtitle: `ID ${guild.id}`,
+      guild: { id: guild.id, name: guild.name, icon: guild.iconURL({ size: 128 }), members: guild.memberCount },
       config: sc,
-      moduleIds: listModuleIds(),
+      moduleIds: helpers.listModuleIds(),
       cmdStats,
+      moduleDescriptions: configManager.cache.modules?.modules || {},
     });
   });
 
@@ -289,42 +329,116 @@ function launch(client) {
     setModCfg("modlog", "channel_id", req.body.modlog_channel);
     setModCfg("welcome", "channel_id", req.body.welcome_channel);
     setModCfg("welcome", "leave_channel_id", req.body.leave_channel);
+    setModCfg("welcome", "message", req.body.welcome_message);
     setModCfg("tickets", "support_role_id", req.body.ticket_support_role);
     setModCfg("tickets", "transcript_channel_id", req.body.ticket_transcript_channel);
+    setModCfg("starboard", "channel_id", req.body.starboard_channel);
+    setModCfg("automod", "enabled", req.body.automod_enabled === "on" ? true : undefined);
 
     if (req.body.modules) {
-      for (const id of listModuleIds()) {
+      for (const id of helpers.listModuleIds()) {
         sc.modules[id] = { ...(sc.modules[id] || {}), enabled: req.body[`mod_${id}`] === "on" };
       }
     }
     configManager.saveServerConfig(req.params.id, sc);
-    await moduleLoader.registerGuildCommands(client, req.params.id).catch(() => {});
+    await moduleLoader.registerGuildCommands(req.client, req.params.id).catch(() => {});
     flash(req, "success", "Server saved & commands synced");
     res.redirect(`/servers/${req.params.id}`);
   });
 
   app.get("/logs", requireAuth, (req, res) => {
-    const logFile = path.join(LOGS, "bot.log");
-    let tail = "";
-    if (fs.existsSync(logFile)) {
-      tail = fs.readFileSync(logFile, "utf8").split("\n").slice(-250).join("\n");
-    }
     let policy = [];
     try {
       policy = getDb().prepare("SELECT * FROM policy_log ORDER BY id DESC LIMIT 50").all();
     } catch {
       /* */
     }
-    render(res, "logs", { page: "logs", tail, policy });
+    let modlog = [];
+    try {
+      modlog = getDb().prepare("SELECT * FROM modlog_entries ORDER BY id DESC LIMIT 30").all();
+    } catch {
+      /* */
+    }
+    render(res, "logs", {
+      page: "logs",
+      title: "Logs",
+      subtitle: "Bot log · policy · modlog",
+      tail: helpers.readLogTail(300),
+      policy,
+      modlog,
+    });
+  });
+
+  app.get("/settings", requireAuth, (req, res) => {
+    const checklist = helpers.getSetupChecklist();
+    render(res, "settings", {
+      page: "settings",
+      title: "Settings",
+      subtitle: "Setup checklist & environment",
+      checklist,
+      stats: helpers.getOverviewStats(req.client),
+      config: configManager.cache.config,
+    });
+  });
+
+  app.get("/social", requireAuth, (req, res) => {
+    render(res, "social", {
+      page: "social",
+      title: "Social / RSS",
+      subtitle: "Manage RSS feeds across all servers",
+      feeds: helpers.listSocialFeeds(req.client),
+      guilds: helpers.buildGuildRows(req.client).filter((g) => g.activated),
+    });
+  });
+
+  app.post("/social/add", requireAuth, async (req, res) => {
+    const guildId = req.body.guild_id;
+    const url = String(req.body.url || "").trim();
+    const channelId = req.body.channel_id;
+    if (!guildId || !url || !channelId) {
+      flash(req, "error", "Guild, URL and channel required.");
+      return res.redirect("/social");
+    }
+    if (!/^https?:\/\//i.test(url)) {
+      flash(req, "error", "Invalid RSS URL.");
+      return res.redirect("/social");
+    }
+    try {
+      const Parser = require("rss-parser");
+      await new Parser().parseURL(url);
+    } catch {
+      flash(req, "error", "Could not parse RSS feed.");
+      return res.redirect("/social");
+    }
+    getDb().prepare("INSERT INTO social_feeds (guild_id, url, channel_id, last_guid) VALUES (?,?,?,?)").run(
+      guildId,
+      url,
+      channelId,
+      null
+    );
+    flash(req, "success", "RSS feed added.");
+    res.redirect("/social");
+  });
+
+  app.post("/social/remove", requireAuth, (req, res) => {
+    getDb().prepare("DELETE FROM social_feeds WHERE id=?").run(parseInt(req.body.id, 10));
+    flash(req, "success", "Feed removed.");
+    res.redirect("/social");
   });
 
   app.get("/broadcast", requireAuth, (req, res) => {
-    render(res, "broadcast", { page: "broadcast", sent: null });
+    const activated = helpers.buildGuildRows(req.client).filter((s) => s.activated).length;
+    render(res, "broadcast", {
+      page: "broadcast",
+      title: "Broadcast",
+      subtitle: `Send to setup channel on ${activated} activated servers`,
+      activatedCount: activated,
+    });
   });
 
   app.post("/broadcast", requireAuth, async (req, res) => {
     let sent = 0;
-    for (const [, guild] of client.guilds.cache) {
+    for (const [, guild] of req.client.guilds.cache) {
       if (!keySystem.isGuildActivated(guild.id)) continue;
       const sc = configManager.getServerConfig(guild.id);
       const chId = sc.setup_channel_id || configManager.cache.config?.admin?.broadcast_channel_id;
@@ -340,7 +454,12 @@ function launch(client) {
 
   app.get("/activities", requireAuth, (req, res) => {
     const file = path.join(CONFIG, "activities.yml");
-    render(res, "activities", { page: "activities", raw: fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "" });
+    render(res, "activities", {
+      page: "activities",
+      title: "Activities",
+      subtitle: "Rotating bot presence · hot-reload every ~3s",
+      raw: fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "",
+    });
   });
 
   app.post("/activities", requireAuth, (req, res) => {
@@ -351,9 +470,9 @@ function launch(client) {
   });
 
   app.post("/sync-commands", requireAuth, async (req, res) => {
-    await moduleLoader.syncAllGuildCommands(client);
+    await moduleLoader.syncAllGuildCommands(req.client);
     flash(req, "success", "All guild commands synced");
-    res.redirect("/");
+    res.redirect(req.headers.referer || "/");
   });
 
   const port = dashCfg.port || 3921;

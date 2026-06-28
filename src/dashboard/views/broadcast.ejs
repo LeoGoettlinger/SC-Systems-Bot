@@ -1,23 +1,25 @@
-<!DOCTYPE html>
-<html lang="de">
-<head>
-  <%- include('partials/head', { pageTitle: 'Broadcast' }) %>
-</head>
-<body>
-  <div class="layout">
-    <%- include('partials/sidebar', { page: 'broadcast' }) %>
-    <main class="main">
-      <%- include('partials/flash') %>
-      <h1>Broadcast</h1>
-      <p class="subtitle">Send to setup channel on all activated servers</p>
-      <div class="card">
-        <form method="post">
-          <label>Message</label>
-          <textarea name="message" rows="5" required placeholder="Announcement from SampleCraft…"></textarea>
-          <button type="submit" style="margin-top:1rem">Send broadcast</button>
-        </form>
-      </div>
-    </main>
+<%- include('partials/layout-start', { page: 'broadcast', title: 'Broadcast', subtitle: 'Send to setup channel on ' + activatedCount + ' activated servers' }) %>
+
+<div class="grid-2">
+  <div class="card">
+    <h2 class="card-title">Compose message</h2>
+    <form method="post" data-confirm="Send this message to <%= activatedCount %> activated servers? This cannot be undone.">
+      <label>Message</label>
+      <textarea name="message" rows="6" required placeholder="Announcement from SampleCraft…"></textarea>
+      <p class="card-desc" style="margin-top:0.75rem">Delivered to each server's <code>setup_channel_id</code> or system channel.</p>
+      <button type="submit" style="margin-top:1rem">Send broadcast</button>
+    </form>
   </div>
-</body>
-</html>
+
+  <div class="card">
+    <h2 class="card-title">Delivery info</h2>
+    <ul class="info-list">
+      <li><span class="k">Target servers</span><span><%= activatedCount %> activated</span></li>
+      <li><span class="k">Channel priority</span><span>setup_channel → system</span></li>
+      <li><span class="k">Format</span><span>Plain text message</span></li>
+    </ul>
+    <div class="alert alert-warn" style="margin-top:1rem;margin-bottom:0">This cannot be undone. Double-check your message before sending.</div>
+  </div>
+</div>
+
+<%- include('partials/layout-end') %>

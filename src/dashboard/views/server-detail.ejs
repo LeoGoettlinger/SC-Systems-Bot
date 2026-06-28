@@ -1,63 +1,107 @@
-<!DOCTYPE html>
-<html lang="de">
-<head>
-  <%- include('partials/head', { pageTitle: guild.name }) %>
-</head>
-<body>
-  <div class="layout">
-    <%- include('partials/sidebar', { page: 'servers' }) %>
-    <main class="main">
-      <%- include('partials/flash') %>
-      <h1><%= guild.name %></h1>
-      <p class="subtitle"><code><%= guild.id %></code> · Key: <%= config.activation_key || 'none' %></p>
-      <div class="card">
-        <h2>Discord commands on this server</h2>
-        <p><strong><%= cmdStats.total %></strong> / 100 slots used
-          <% if (cmdStats.total >= 95) { %><span class="badge badge-off">Near limit</span><% } %>
-        </p>
-        <% Object.entries(cmdStats.byModule || {}).forEach(([mod, n]) => { %>
-          <span class="badge badge-on" style="margin:0.2rem"><%= mod %>: <%= n %></span>
-        <% }) %>
-      </div>
-      <form method="post" class="card">
-        <h2>Server settings</h2>
+<%- include('partials/layout-start', { page: 'servers', title: guild.name, subtitle: 'ID ' + guild.id + ' · ' + guild.members.toLocaleString() + ' members' }) %>
+
+<div class="grid" style="margin-bottom:1.25rem">
+  <div class="stat-card"><div class="num"><%= cmdStats.total %></div><div class="lbl">Commands used</div></div>
+  <div class="stat-card <%= cmdStats.total >= 90 ? 'accent-warn' : '' %>"><div class="num"><%= 100 - cmdStats.total %></div><div class="lbl">Slots free</div></div>
+  <div class="stat-card accent-green"><div class="num"><%= config.activated ? '✓' : '✗' %></div><div class="lbl">Activated</div></div>
+  <div class="stat-card"><div class="num"><%= config.language || 'de' %></div><div class="lbl">Language</div></div>
+</div>
+
+<% if (cmdStats.total >= 90) { %>
+<div class="alert alert-warn">⚠ This server uses <%= cmdStats.total %>/100 command slots. Disable unused modules to stay under Discord's limit.</div>
+<% } %>
+
+<div style="display:flex;justify-content:flex-end;margin-bottom:1rem">
+  <a href="/servers/<%= guild.id %>/export" class="btn btn-secondary">↓ Export config YAML</a>
+</div>
+
+<div class="tabs">
+  <button type="button" class="tab-btn active" data-tab="general">General</button>
+  <button type="button" class="tab-btn" data-tab="channels">Channels</button>
+  <button type="button" class="tab-btn" data-tab="modules">Modules</button>
+  <button type="button" class="tab-btn" data-tab="commands">Commands</button>
+</div>
+
+<form method="post">
+  <div id="tab-general" class="tab-panel active card">
+    <h2 class="card-title">General settings</h2>
+    <div class="form-row">
+      <div>
         <label>Language</label>
         <select name="language">
           <option value="de" <%= config.language==='de'?'selected':'' %>>Deutsch</option>
           <option value="en" <%= config.language==='en'?'selected':'' %>>English</option>
         </select>
+      </div>
+      <div>
         <label>Setup / broadcast channel ID</label>
         <input name="setup_channel_id" value="<%= config.setup_channel_id || '' %>" placeholder="Channel snowflake" />
-        <label style="display:flex;align-items:center;gap:0.5rem;margin-top:1rem">
-          <input type="checkbox" name="prefix_enabled" <%= config.prefix?.enabled?'checked':'' %> style="width:auto" /> Prefix commands enabled
-        </label>
+      </div>
+    </div>
+    <div class="form-row">
+      <div>
+        <label class="checkbox-row"><input type="checkbox" name="prefix_enabled" <%= config.prefix?.enabled?'checked':'' %> style="width:auto" /> Prefix commands enabled</label>
+      </div>
+      <div>
         <label>Prefix character</label>
-        <input name="prefix_char" value="<%= config.prefix?.char || '!' %>" maxlength="3" style="max-width:80px" />
-
-        <h3 style="margin-top:1.5rem">Module channels & roles</h3>
-        <label>Modlog channel ID</label>
-        <input name="modlog_channel" value="<%= config.modules?.modlog?.config?.channel_id || '' %>" />
-        <label>Welcome channel ID</label>
-        <input name="welcome_channel" value="<%= config.modules?.welcome?.config?.channel_id || '' %>" />
-        <label>Leave channel ID</label>
-        <input name="leave_channel" value="<%= config.modules?.welcome?.config?.leave_channel_id || '' %>" />
-        <label>Ticket support role ID</label>
-        <input name="ticket_support_role" value="<%= config.modules?.tickets?.config?.support_role_id || '' %>" />
-        <label>Ticket transcript log channel ID</label>
-        <input name="ticket_transcript_channel" value="<%= config.modules?.tickets?.config?.transcript_channel_id || '' %>" />
-
-        <h3 style="margin-top:1.25rem">Module overrides</h3>
-        <div class="modules-grid">
-          <% moduleIds.forEach(id => {
-            const on = config.modules?.[id]?.enabled !== false;
-          %>
-            <label><input type="checkbox" name="mod_<%= id %>" <%= on?'checked':'' %> /> <%= id %></label>
-          <% }) %>
-        </div>
-        <input type="hidden" name="modules" value="1" />
-        <button type="submit" style="margin-top:1.25rem">Save & sync commands</button>
-      </form>
-    </main>
+        <input name="prefix_char" value="<%= config.prefix?.char || '!' %>" maxlength="3" style="max-width:100px" />
+      </div>
+    </div>
+    <ul class="info-list" style="margin-top:1rem">
+      <li><span class="k">Activation key</span><span><code><%= config.activation_key || 'none' %></code></span></li>
+      <li><span class="k">Licensed modules</span><span><%= config.licensed_modules === null ? 'ALL' : (Array.isArray(config.licensed_modules) ? config.licensed_modules.join(', ') : '—') %></span></li>
+    </ul>
   </div>
-</body>
-</html>
+
+  <div id="tab-channels" class="tab-panel card">
+    <h2 class="card-title">Module channels & roles</h2>
+    <p class="card-desc">Paste Discord snowflake IDs — right-click channel/role → Copy ID</p>
+    <div class="form-row">
+      <div><label>Modlog channel</label><input name="modlog_channel" value="<%= config.modules?.modlog?.config?.channel_id || '' %>" /></div>
+      <div><label>Welcome channel</label><input name="welcome_channel" value="<%= config.modules?.welcome?.config?.channel_id || '' %>" /></div>
+    </div>
+    <div class="form-row">
+      <div><label>Leave channel</label><input name="leave_channel" value="<%= config.modules?.welcome?.config?.leave_channel_id || '' %>" /></div>
+      <div><label>Starboard channel</label><input name="starboard_channel" value="<%= config.modules?.starboard?.config?.channel_id || '' %>" /></div>
+    </div>
+    <div class="form-row">
+      <div><label>Ticket support role ID</label><input name="ticket_support_role" value="<%= config.modules?.tickets?.config?.support_role_id || '' %>" /></div>
+      <div><label>Ticket transcript log channel</label><input name="ticket_transcript_channel" value="<%= config.modules?.tickets?.config?.transcript_channel_id || '' %>" /></div>
+    </div>
+    <label>Welcome message template</label>
+    <input name="welcome_message" value="<%= config.modules?.welcome?.config?.message || '' %>" placeholder="Welcome {user} to {server}!" />
+  </div>
+
+  <div id="tab-modules" class="tab-panel card">
+    <h2 class="card-title">Module overrides</h2>
+    <p class="card-desc">Toggle modules for this server (requires license + global enable)</p>
+    <div class="modules-grid">
+      <% moduleIds.forEach(id => {
+        const on = config.modules?.[id]?.enabled !== false;
+        const desc = moduleDescriptions[id]?.description || '';
+      %>
+        <label title="<%= desc %>"><input type="checkbox" name="mod_<%= id %>" <%= on?'checked':'' %> /> <%= id %></label>
+      <% }) %>
+    </div>
+    <input type="hidden" name="modules" value="1" />
+  </div>
+
+  <div id="tab-commands" class="tab-panel card">
+    <h2 class="card-title">Registered commands (<%= cmdStats.total %>)</h2>
+    <div style="display:flex;flex-wrap:wrap;gap:0.4rem;margin-bottom:1rem">
+      <% Object.entries(cmdStats.byModule || {}).forEach(([mod, n]) => { %>
+        <span class="badge badge-on"><%= mod %>: <%= n %></span>
+      <% }) %>
+    </div>
+    <p class="card-desc">Slash commands on this guild:</p>
+    <div style="display:flex;flex-wrap:wrap;gap:0.35rem">
+      <% (cmdStats.names || []).forEach(name => { %>
+        <code>/<%= name %></code>
+      <% }) %>
+    </div>
+  </div>
+
+  <button type="submit" style="margin-top:1rem">Save & sync commands</button>
+</form>
+
+<%- include('partials/layout-end', { pageScript: 'scTabs();' }) %>

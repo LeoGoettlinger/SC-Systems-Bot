@@ -1,6 +1,8 @@
 const { SlashCommandBuilder, EmbedBuilder } = require("discord.js");
 const { getDb } = require("../../core/database");
+const configManager = require("../../core/configManager");
 const { moduleGuard } = require("../../core/moduleUtils");
+const { balance } = require("../../core/economyHelpers");
 const { xpForLevel } = require("../../core/messageTracking");
 
 function getSlashCommands() {
@@ -36,19 +38,22 @@ function getSlashCommands() {
         const lvl = db.prepare("SELECT xp, level FROM leveling WHERE guild_id=? AND user_id=?").get(interaction.guildId, user.id) || { xp: 0, level: 0 };
         const rankRows = db.prepare("SELECT user_id, xp FROM leveling WHERE guild_id=? ORDER BY xp DESC").all(interaction.guildId);
         const rankIdx = rankRows.findIndex((r) => r.user_id === user.id);
-        const rank = rankIdx >= 0 ? rankIdx + 1 : "—";
         const needed = xpForLevel(lvl.level + 1);
+        const fields = [
+          { name: "Messages", value: String(msgs), inline: true },
+          { name: "Level", value: String(lvl.level), inline: true },
+          { name: "XP", value: `${lvl.xp} / ${needed}`, inline: true },
+          { name: "Rank", value: rankIdx >= 0 ? `#${rankIdx + 1}` : "—", inline: true },
+        ];
+        if (configManager.isModuleEnabled(interaction.guildId, "economy")) {
+          fields.push({ name: "Coins", value: String(balance(interaction.guildId, user.id)), inline: true });
+        }
 
         const embed = new EmbedBuilder()
           .setColor(0x5865f2)
           .setAuthor({ name: user.tag, iconURL: user.displayAvatarURL() })
-          .addFields(
-            { name: "Messages", value: String(msgs), inline: true },
-            { name: "Level", value: String(lvl.level), inline: true },
-            { name: "XP", value: `${lvl.xp} / ${needed}`, inline: true },
-            { name: "Leaderboard rank", value: rank ? `#${rank}` : "—", inline: true }
-          )
-          .setFooter({ text: "Use /level card for a visual rank card" });
+          .addFields(...fields)
+          .setFooter({ text: "/level card · /stats leaderboard" });
 
         return interaction.reply({ embeds: [embed] });
       },
