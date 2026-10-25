@@ -1,27 +1,76 @@
+const pino = require("pino");
+const { LOGS } = require("./paths");
 const fs = require("fs");
 const path = require("path");
-const { LOGS } = require("./paths");
 
-function ensureLogDir() {
-  if (!fs.existsSync(LOGS)) fs.mkdirSync(LOGS, { recursive: true });
-}
+if (!fs.existsSync(LOGS)) fs.mkdirSync(LOGS, { recursive: true });
 
-function timestamp() {
-  return new Date().toISOString();
-}
+const transport = {
+  targets: [
+    {
+      target: "pino-pretty",
+      options: {
+        colorize: true,
+        translateTime: "SYS:standard",
+        ignore: "pid,hostname",
+      },
+      level: process.env.LOG_LEVEL || "info",
+    },
+    {
+      target: "pino/file",
+      options: {
+        destination: path.join(LOGS, "bot.log"),
+        mkdir: true,
+        sync: false,
+      },
+      level: "info",
+    },
+  ],
+};
 
-function write(level, msg, meta) {
-  ensureLogDir();
-  const line = `[${timestamp()}] [${level.toUpperCase()}] ${msg}${meta ? " " + JSON.stringify(meta) : ""}\n`;
-  const file = path.join(LOGS, "bot.log");
-  fs.appendFileSync(file, line, { encoding: "utf8" });
-  const fn = level === "error" ? console.error : level === "warn" ? console.warn : console.log;
-  fn(line.trim());
+const redact = {
+  paths: [
+    "*.token",
+    "*.password",
+    "*.secret",
+    "*.key",
+    "*.authorization",
+    "*.cookie",
+    "*.session",
+    "req.headers.authorization",
+    "req.headers.cookie",
+    "res.headers['set-cookie']",
+    "meta.token",
+    "meta.password",
+    "meta.secret",
+    "meta.key",
+    "meta.authorization",
+  ],
+  censor: "[REDACTED]",
+};
+
+const logger = pino({
+  level: process.env.LOG_LEVEL || "info",
+  redact,
+  base: { service: "sc-systems-bot" },
+  formatters: {
+    level: (label) => ({ level: label }),
+  },
+  timestamp: pino.stdTimeFunctions.isoTime,
+}, pino.transport(transport));
+
+function childLogger(bindings) {
+  return logger.child(bindings);
 }
 
 module.exports = {
-  info: (m, meta) => write("info", m, meta),
-  warn: (m, meta) => write("warn", m, meta),
-  error: (m, meta) => write("error", m, meta),
-  debug: (m, meta) => write("debug", m, meta),
+  logger,
+  child: childLogger,
+  info: (msg, meta) => logger.info(meta, msg),
+  warn: (msg, meta) => logger.warn(meta, msg),
+  error: (msg, meta) => logger.error(meta, msg),
+  debug: (msg, meta) => logger.debug(meta, msg),
+  fatal: (msg, meta) => logger.fatal(meta, msg),
 };
+
+module.exports.default = logger;
