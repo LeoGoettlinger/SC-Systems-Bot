@@ -1,6 +1,7 @@
-const fs = require("fs");
-const path = require("path");
-const { SRC_MODULES } = require("./paths");
+const fs = require('fs');
+const path = require('path');
+
+const { SRC_MODULES } = require('./paths');
 
 /** prefix name -> module id */
 function buildPrefixModuleMap() {
@@ -8,7 +9,7 @@ function buildPrefixModuleMap() {
   const dir = SRC_MODULES;
   if (!fs.existsSync(dir)) return map;
   for (const modId of fs.readdirSync(dir)) {
-    const file = path.join(dir, modId, "index.js");
+    const file = path.join(dir, modId, 'index.js');
     if (!fs.existsSync(file)) continue;
     try {
       delete require.cache[require.resolve(file)];
@@ -21,9 +22,9 @@ function buildPrefixModuleMap() {
       /* skip broken module during scan */
     }
   }
-  const core = require("../commands/core");
+  const core = require('../commands/core');
   for (const name of Object.keys(core.getPrefixCommands())) {
-    map.set(name.toLowerCase(), "core");
+    map.set(name.toLowerCase(), 'core');
   }
   return map;
 }

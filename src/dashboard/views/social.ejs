@@ -4,6 +4,7 @@
   <div class="card">
     <h2 class="card-title">Add RSS feed</h2>
     <form method="post" action="/social/add">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
       <label>Server</label>
       <select name="guild_id" required>
         <option value="">Select server…</option>
@@ -45,6 +46,7 @@
             <td style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.82rem;color:var(--muted)"><%= f.url %></td>
             <td>
               <form method="post" action="/social/remove" data-confirm="Remove this RSS feed?">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
                 <input type="hidden" name="id" value="<%= f.id %>" />
                 <button type="submit" class="danger sm">Remove</button>
               </form>

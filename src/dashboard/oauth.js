@@ -1,12 +1,15 @@
-const configManager = require("../core/configManager");
-const logger = require("../core/logger");
+const configManager = require('../core/configManager');
+const logger = require('../core/logger');
 
 function getOAuthConfig() {
   const dash = configManager.cache.dashboard?.dashboard || {};
   const oauth = dash.oauth || {};
   return {
     enabled: oauth.enabled !== false,
-    redirectUri: oauth.redirect_uri || process.env.DASHBOARD_OAUTH_REDIRECT || `http://${dash.host || "127.0.0.1"}:${dash.port || 3921}/auth/callback`,
+    redirectUri:
+      oauth.redirect_uri ||
+      process.env.DASHBOARD_OAUTH_REDIRECT ||
+      `http://${dash.host || '127.0.0.1'}:${dash.port || 3921}/auth/callback`,
     allowedUserIds: oauth.allowed_user_ids || [],
     allowPasswordFallback: oauth.password_fallback !== false,
   };
@@ -21,7 +24,7 @@ function getAllowedUserIds(client) {
   if (client.application?.owner) {
     const owner = client.application.owner;
     if (owner.id) ids.add(owner.id);
-    else if (owner.members) owner.members.forEach((m) => ids.add(m.id));
+    else if (owner.members) owner.members.forEach(m => ids.add(m.id));
   }
   return ids;
 }
@@ -45,8 +48,8 @@ function buildAuthUrl(client, state) {
   const params = new URLSearchParams({
     client_id: getClientId(client),
     redirect_uri: cfg.redirectUri,
-    response_type: "code",
-    scope: "identify guilds",
+    response_type: 'code',
+    scope: 'identify guilds',
     state,
   });
   return `https://discord.com/oauth2/authorize?${params}`;
@@ -54,28 +57,28 @@ function buildAuthUrl(client, state) {
 
 async function exchangeCode(client, code) {
   const secret = getClientSecret();
-  if (!secret) throw new Error("DISCORD_CLIENT_SECRET not set");
+  if (!secret) throw new Error('DISCORD_CLIENT_SECRET not set');
   const cfg = getOAuthConfig();
   const body = new URLSearchParams({
     client_id: getClientId(client),
     client_secret: secret,
-    grant_type: "authorization_code",
+    grant_type: 'authorization_code',
     code,
     redirect_uri: cfg.redirectUri,
   });
-  const tokenRes = await fetch("https://discord.com/api/oauth2/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+  const tokenRes = await fetch('https://discord.com/api/oauth2/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: body.toString(),
   });
   const tokens = await tokenRes.json();
-  if (!tokens.access_token) throw new Error(tokens.error_description || "OAuth token failed");
+  if (!tokens.access_token) throw new Error(tokens.error_description || 'OAuth token failed');
 
-  const userRes = await fetch("https://discord.com/api/users/@me", {
+  const userRes = await fetch('https://discord.com/api/users/@me', {
     headers: { Authorization: `Bearer ${tokens.access_token}` },
   });
   const user = await userRes.json();
-  if (!user.id) throw new Error("Failed to fetch Discord user");
+  if (!user.id) throw new Error('Failed to fetch Discord user');
 
   return { user, accessToken: tokens.access_token };
 }
@@ -84,36 +87,36 @@ function registerOAuthRoutes(app, client) {
   const cfg = getOAuthConfig();
   if (!cfg.enabled) return;
 
-  app.get("/auth/discord", (req, res) => {
+  app.get('/auth/discord', (req, res) => {
     if (!getClientSecret()) {
-      return res.redirect("/login?error=oauth_not_configured");
+      return res.redirect('/login?error=oauth_not_configured');
     }
     const state = Math.random().toString(36).slice(2);
     req.session.oauthState = state;
     res.redirect(buildAuthUrl(client, state));
   });
 
-  app.get("/auth/callback", async (req, res) => {
+  app.get('/auth/callback', async (req, res) => {
     try {
       if (req.query.state !== req.session.oauthState) {
-        return res.redirect("/login?error=invalid_state");
+        return res.redirect('/login?error=invalid_state');
       }
       delete req.session.oauthState;
       const { user } = await exchangeCode(client, req.query.code);
       if (!isUserAllowed(client, user.id)) {
-        return res.redirect("/login?error=not_authorized");
+        return res.redirect('/login?error=not_authorized');
       }
       req.session.user = {
         id: user.id,
         username: user.global_name || user.username,
         avatar: user.avatar,
-        method: "discord",
+        method: 'discord',
       };
       delete req.session.authed;
-      res.redirect("/");
+      res.redirect('/');
     } catch (e) {
-      logger.error("OAuth callback failed", { err: e.message });
-      res.redirect("/login?error=oauth_failed");
+      logger.error('OAuth callback failed', { err: e.message });
+      res.redirect('/login?error=oauth_failed');
     }
   });
 }

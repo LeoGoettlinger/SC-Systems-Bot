@@ -1,0 +1,7 @@
+# Dependency Review Configuration
+# See https://github.com/actions/dependency-review-action
+
+fail-on-severity: high
+allow-ghsas:
+  # Allow known false positives or accepted risks
+  - GHSA-xvch-5gv4-984h  # prototype pollution in lodash (transitive, not directly used)

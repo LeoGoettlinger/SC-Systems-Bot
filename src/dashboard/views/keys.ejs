@@ -4,6 +4,7 @@
   <div class="card">
     <h2 class="card-title">Create key</h2>
     <form method="post" action="/keys/create">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
       <div class="form-row">
         <div>
           <label>Max servers</label>
@@ -64,6 +65,7 @@
             <td>
               <% if (k.status === 'active') { %>
               <form method="post" action="/keys/disable" style="display:inline" data-confirm="Disable key <%= k.code %>? Existing activations may stop working.">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
                 <input type="hidden" name="code" value="<%= k.code %>" />
                 <button type="submit" class="danger sm">Disable</button>
               </form>

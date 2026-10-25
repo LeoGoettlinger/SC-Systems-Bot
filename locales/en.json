@@ -28,5 +28,10 @@
   "help_all_modules": "✅ All modules (full key)",
   "help_prefix_on": "Enabled: `{char}`",
   "help_prefix_off": "Disabled – use `/prefix enable`",
-  "help_footer": "{count} commands on this server"
+  "help_footer": "{count} commands on this server",
+  "cooldown_exceeded": "Cooldown exceeded",
+  "cooldown_global": "global",
+  "cooldown_guild": "server",
+  "cooldown_channel": "channel",
+  "cooldown_user": "you"
 }

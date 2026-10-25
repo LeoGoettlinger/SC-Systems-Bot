@@ -1,6 +1,7 @@
-const play = require("play-dl");
-const lavalink = require("./lavalink");
-const logger = require("./logger");
+const play = require('play-dl');
+
+const lavalink = require('./lavalink');
+const logger = require('./logger');
 
 const llQueues = new Map();
 let spotifyReady = false;
@@ -18,12 +19,12 @@ async function initSpotify() {
   if (!id || !secret || spotifyReady) return spotifyReady;
   try {
     await play.setToken({
-      spotify: { client_id: id, client_secret: secret, refresh_token: "", market: "US" },
+      spotify: { client_id: id, client_secret: secret, refresh_token: '', market: 'US' },
     });
     spotifyReady = true;
-    logger.info("Spotify API ready for music resolution");
+    logger.info('Spotify API ready for music resolution');
   } catch (e) {
-    logger.warn("Spotify token setup failed", { err: e.message });
+    logger.warn('Spotify token setup failed', { err: e.message });
   }
   return spotifyReady;
 }
@@ -40,23 +41,23 @@ async function resolveToSearchQueries(query) {
     try {
       if (/playlist|album|artist/i.test(query)) {
         const data = await play.spotify(query);
-        const tracks = data.type === "track" ? [data] : await data.all_tracks();
+        const tracks = data.type === 'track' ? [data] : await data.all_tracks();
         for (const t of tracks.slice(0, 50)) {
-          const artists = t.artists?.map((a) => a.name).join(" ") || "";
+          const artists = t.artists?.map(a => a.name).join(' ') || '';
           out.push(`${t.name} ${artists}`.trim());
         }
         return out.length ? out : [query];
       }
       const track = await play.spotify(query);
-      const artists = track.artists?.map((a) => a.name).join(" ") || "";
+      const artists = track.artists?.map(a => a.name).join(' ') || '';
       return [`${track.name} ${artists}`.trim()];
     } catch (e) {
-      logger.warn("Spotify resolve failed, using ytsearch", { err: e.message });
+      logger.warn('Spotify resolve failed, using ytsearch', { err: e.message });
     }
   }
 
   if (isSpotifyUrl(query)) {
-    return [query.replace(/https?:\/\/open\.spotify\.com\/track\//, "spotify track ")];
+    return [query.replace(/https?:\/\/open\.spotify\.com\/track\//, 'spotify track ')];
   }
 
   return [query];
@@ -66,7 +67,7 @@ async function resolveTracks(query) {
   const searches = await resolveToSearchQueries(query);
   const tracks = [];
   for (const s of searches) {
-    const t = await lavalink.search(s.startsWith("http") ? s : s);
+    const t = await lavalink.search(s.startsWith('http') ? s : s);
     if (t?.encoded) tracks.push(t);
   }
   return tracks;
@@ -74,13 +75,13 @@ async function resolveTracks(query) {
 
 async function resolvePlayDlUrl(query) {
   await initSpotify();
-  if (query.startsWith("http")) {
+  if (query.startsWith('http')) {
     if (isSpotifyUrl(query) && spotifyReady) {
       const searches = await resolveToSearchQueries(query);
       const s = await play.search(searches[0], { limit: 1 });
       if (s.length) return { url: s[0].url, title: s[0].title || searches[0] };
     }
-    if (play.yt_validate(query) === "video") return { url: query, title: query };
+    if (play.yt_validate(query) === 'video') return { url: query, title: query };
     if (play.so_validate(query)) return { url: query, title: query };
   }
   const s = await play.search(query, { limit: 1 });
@@ -91,7 +92,7 @@ async function resolvePlayDlUrl(query) {
 function attachLavalinkEvents(sh) {
   if (sh._scQueuesAttached) return;
   sh._scQueuesAttached = true;
-  sh.on("playerEnd", async (player) => {
+  sh.on('playerEnd', async player => {
     const q = getLlQueue(player.guildId);
     if (q.loop && player.track) q.tracks.unshift(player.track);
     const next = q.tracks.shift();
@@ -106,7 +107,7 @@ function attachLavalinkEvents(sh) {
 
 async function llJoinAndPlay(interaction, tracks) {
   const sh = lavalink.getShoukaku();
-  if (!sh) throw new Error("Lavalink not connected");
+  if (!sh) throw new Error('Lavalink not connected');
   attachLavalinkEvents(sh);
   const q = getLlQueue(interaction.guildId);
   q.tracks.push(...tracks.slice(1));
@@ -125,18 +126,18 @@ async function llJoinAndPlay(interaction, tracks) {
   const first = tracks[0];
   if (player.track) {
     q.tracks.push(...tracks);
-    return { queued: tracks.length, title: first.info?.title || "Track", playing: false };
+    return { queued: tracks.length, title: first.info?.title || 'Track', playing: false };
   }
   await player.playTrack({ track: { encoded: first.encoded } });
-  return { queued: tracks.length, title: first.info?.title || "Track", playing: true };
+  return { queued: tracks.length, title: first.info?.title || 'Track', playing: true };
 }
 
 function formatQueue(guildId, player) {
   const q = getLlQueue(guildId);
   const lines = [];
-  if (player?.track) lines.push(`▶ **${player.track.info?.title || "Now playing"}**`);
-  q.tracks.slice(0, 15).forEach((t, i) => lines.push(`${i + 1}. ${t.info?.title || "Track"}`));
-  return lines.join("\n") || "Queue empty.";
+  if (player?.track) lines.push(`▶ **${player.track.info?.title || 'Now playing'}**`);
+  q.tracks.slice(0, 15).forEach((t, i) => lines.push(`${i + 1}. ${t.info?.title || 'Track'}`));
+  return lines.join('\n') || 'Queue empty.';
 }
 
 module.exports = {

@@ -1,0 +1,68 @@
+version: '3.8'
+
+services:
+  bot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sc-systems-bot
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - DISCORD_TOKEN=${DISCORD_TOKEN}
+      - DASHBOARD_PASSWORD=${DASHBOARD_PASSWORD}
+      - SESSION_SECRET=${SESSION_SECRET}
+      - DISCORD_CLIENT_SECRET=${DISCORD_CLIENT_SECRET}
+      - DASHBOARD_TRUST_PROXY=true
+      - DASHBOARD_SECURE_COOKIE=true
+      - LOG_LEVEL=info
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./servers:/app/servers
+      - ./config:/app/config:ro
+      - ./modules:/app/modules:ro
+    ports:
+      - "3921:3921"
+    depends_on:
+      - lavalink
+    networks:
+      - sc-systems-network
+
+  lavalink:
+    image: ghcr.io/lavalink-devs/lavalink:4
+    container_name: sc-systems-lavalink
+    restart: unless-stopped
+    environment:
+      - SERVER_PORT=2333
+      - LAVALINK_PASSWORD=${LAVALINK_PASSWORD:-youshallnotpass}
+    ports:
+      - "2333:2333"
+    volumes:
+      - ./lavalink:/data
+    networks:
+      - sc-systems-network
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: sc-systems-postgres
+    restart: unless-stopped
+    environment:
+      - POSTGRES_DB=sc_systems
+      - POSTGRES_USER=sc_systems
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - sc-systems-network
+    profiles:
+      - postgres
+
+volumes:
+  postgres_data:
+
+networks:
+  sc-systems-network:
+    driver: bridge

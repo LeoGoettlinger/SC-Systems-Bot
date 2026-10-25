@@ -25,6 +25,7 @@
       <a href="/analytics" class="btn btn-secondary">Analytics</a>
       <a href="/settings" class="btn btn-secondary">Settings</a>
       <form method="post" action="/sync-commands" style="display:inline" data-confirm="Sync slash commands for all guilds? This may take a moment.">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
         <button type="submit" class="secondary">↻ Sync commands</button>
       </form>
     </div>

@@ -3,6 +3,7 @@
 <div class="card">
   <p class="card-desc">Edit <code>config/activities.yml</code> — changes apply live without restart. Only editable via file/dashboard (no Discord command).</p>
   <form method="post">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
     <label>activities.yml</label>
     <textarea name="content" rows="24" class="mono" style="font-family:ui-monospace,monospace;font-size:0.82rem"><%= raw %></textarea>
     <div style="display:flex;gap:0.65rem;margin-top:1rem">

@@ -28,5 +28,10 @@
   "help_all_modules": "✅ Alle Module (Voller Key)",
   "help_prefix_on": "Aktiv: `{char}`",
   "help_prefix_off": "Deaktiviert – `/prefix enable`",
-  "help_footer": "{count} Befehle auf diesem Server"
+  "help_footer": "{count} Befehle auf diesem Server",
+  "cooldown_exceeded": "Cooldown überschritten",
+  "cooldown_global": "global",
+  "cooldown_guild": "Server",
+  "cooldown_channel": "Kanal",
+  "cooldown_user": "du"
 }

@@ -1,20 +1,22 @@
-const fs = require("fs");
-const path = require("path");
-const { ActivityType } = require("discord.js");
-const { ASSETS } = require("./paths");
-const configManager = require("./configManager");
-const logger = require("./logger");
+const fs = require('fs');
+const path = require('path');
+
+const { ActivityType } = require('discord.js');
+
+const { ASSETS } = require('./paths');
+const configManager = require('./configManager');
+const logger = require('./logger');
 
 let locked = null;
 
 function loadLockedIdentity() {
   const cfg = configManager.cache.config?.bot || {};
   locked = {
-    name: cfg.name || "SC-Systems Bot",
-    nickname: cfg.nickname || cfg.name || "SC-Systems Bot",
-    avatarPath: path.resolve(ASSETS, "avatar.png"),
-    bannerPath: path.resolve(ASSETS, "banner.png"),
-    description: cfg.description || "",
+    name: cfg.name || 'SC-Systems Bot',
+    nickname: cfg.nickname || cfg.name || 'SC-Systems Bot',
+    avatarPath: path.resolve(ASSETS, 'avatar.png'),
+    bannerPath: path.resolve(ASSETS, 'banner.png'),
+    description: cfg.description || '',
   };
 }
 
@@ -26,22 +28,22 @@ async function applyIdentity(client) {
   try {
     if (user.username !== locked.name) {
       await user.setUsername(locked.name);
-      logger.info("Identity: username restored");
+      logger.info('Identity: username restored');
     }
   } catch (e) {
-    logger.warn("Identity: could not set username", { err: e.message });
+    logger.warn('Identity: could not set username', { err: e.message });
   }
 
   try {
     if (fs.existsSync(locked.avatarPath)) {
       const buf = fs.readFileSync(locked.avatarPath);
       const hash = user.avatarURL();
-      if (!hash || !user.avatar?.startsWith?.("a_")) {
+      if (!hash || !user.avatar?.startsWith?.('a_')) {
         await user.setAvatar(buf);
       }
     }
   } catch (e) {
-    logger.warn("Identity: avatar", { err: e.message });
+    logger.warn('Identity: avatar', { err: e.message });
   }
 
   try {
@@ -50,7 +52,7 @@ async function applyIdentity(client) {
       await user.setBanner(buf).catch(() => {});
     }
   } catch (e) {
-    logger.warn("Identity: banner", { err: e.message });
+    logger.warn('Identity: banner', { err: e.message });
   }
 
   for (const [, guild] of client.guilds.cache) {
@@ -66,7 +68,7 @@ function startIdentityGuard(client) {
   loadLockedIdentity();
   applyIdentity(client);
 
-  client.on("guildMemberUpdate", async (oldM, newM) => {
+  client.on('guildMemberUpdate', async (oldM, newM) => {
     if (newM.id !== client.user.id) return;
     if (newM.nickname !== locked.nickname) {
       await newM.setNickname(locked.nickname).catch(() => {});
@@ -95,7 +97,7 @@ function startActivityRotation(client) {
     try {
       await client.user.setPresence({
         activities: [{ name: item.name, type: typeMap[item.type] || ActivityType.Playing }],
-        status: "online",
+        status: 'online',
       });
     } catch {
       /* rate limit */

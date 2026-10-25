@@ -4,6 +4,7 @@
   <div class="card">
     <h2 class="card-title">Compose message</h2>
     <form method="post" data-confirm="Send this message to <%= activatedCount %> activated servers? This cannot be undone.">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
       <label>Message</label>
       <textarea name="message" rows="6" required placeholder="Announcement from SampleCraft…"></textarea>
       <p class="card-desc" style="margin-top:0.75rem">Delivered to each server's <code>setup_channel_id</code> or system channel.</p>

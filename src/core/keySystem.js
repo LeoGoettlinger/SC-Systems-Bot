@@ -1,10 +1,11 @@
-const crypto = require("crypto");
-const configManager = require("./configManager");
-const policyChecker = require("./policyChecker");
-const logger = require("./logger");
+const crypto = require('crypto');
+
+const configManager = require('./configManager');
+const policyChecker = require('./policyChecker');
+const logger = require('./logger');
 
 function generateKeyCode() {
-  const part = () => crypto.randomBytes(2).toString("hex").toUpperCase();
+  const part = () => crypto.randomBytes(2).toString('hex').toUpperCase();
   return `SC-${part()}-${part()}-${part()}`;
 }
 
@@ -21,18 +22,18 @@ function saveKeyEntry(code, entry) {
 
 /** null or empty = all modules; otherwise whitelist of module ids */
 function normalizeModules(modules) {
-  if (!modules || modules === "all" || modules === "*") return null;
-  if (typeof modules === "string") {
+  if (!modules || modules === 'all' || modules === '*') return null;
+  if (typeof modules === 'string') {
     return modules
-      .split(",")
-      .map((s) => s.trim().toLowerCase())
+      .split(',')
+      .map(s => s.trim().toLowerCase())
       .filter(Boolean);
   }
-  if (Array.isArray(modules)) return modules.map((m) => String(m).toLowerCase());
+  if (Array.isArray(modules)) return modules.map(m => String(m).toLowerCase());
   return null;
 }
 
-function createKey({ maxServers = 1, expiresAt = null, description = "", modules = null }) {
+function createKey({ maxServers = 1, expiresAt = null, description = '', modules = null }) {
   const modList = normalizeModules(modules);
   const entry = {
     max_servers: maxServers,
@@ -43,37 +44,37 @@ function createKey({ maxServers = 1, expiresAt = null, description = "", modules
     redemptions: [],
     modules: modList,
   };
-  const check = policyChecker.validateKey(entry, "create");
+  const check = policyChecker.validateKey(entry, 'create');
   if (!check.allowed) return { ok: false, violations: check.violations };
 
   const code = generateKeyCode();
   saveKeyEntry(code, entry);
-  logger.info("Key created", { code, maxServers, modules: modList || "all" });
+  logger.info('Key created', { code, maxServers, modules: modList || 'all' });
   return { ok: true, code, entry };
 }
 
 function redeemKey(guildId, code) {
   const keys = getKeys();
   const key = keys[code];
-  if (!key) return { ok: false, error: "invalid" };
-  if (key.disabled) return { ok: false, error: "disabled" };
+  if (!key) return { ok: false, error: 'invalid' };
+  if (key.disabled) return { ok: false, error: 'disabled' };
 
-  const check = policyChecker.validateKey(key, "redeem");
+  const check = policyChecker.validateKey(key, 'redeem');
   if (!check.allowed) {
     policyChecker.handleViolation(null, null, check.violations);
-    return { ok: false, error: "policy", violations: check.violations };
+    return { ok: false, error: 'policy', violations: check.violations };
   }
 
   if (key.expires_at && new Date(key.expires_at) < new Date()) {
-    return { ok: false, error: "expired" };
+    return { ok: false, error: 'expired' };
   }
 
   const redemptions = key.redemptions || [];
-  if (redemptions.some((r) => r.guild_id === guildId)) {
-    return { ok: false, error: "already" };
+  if (redemptions.some(r => r.guild_id === guildId)) {
+    return { ok: false, error: 'already' };
   }
   if (redemptions.length >= (key.max_servers || 1)) {
-    return { ok: false, error: "limit" };
+    return { ok: false, error: 'limit' };
   }
 
   redemptions.push({ guild_id: guildId, at: new Date().toISOString() });

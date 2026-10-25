@@ -6,13 +6,13 @@ function bindModuleEvents(client, moduleId, registerFn) {
   const bag = [];
   const proxy = new Proxy(client, {
     get(target, prop) {
-      if (prop === "on") {
+      if (prop === 'on') {
         return (event, listener) => {
           bag.push({ event, listener });
           return target.on(event, listener);
         };
       }
-      if (prop === "once") {
+      if (prop === 'once') {
         return (event, listener) => {
           bag.push({ event, listener });
           return target.once(event, listener);
