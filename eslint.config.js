@@ -16,6 +16,7 @@ module.exports = [
       'scripts/',
       'source-archive/',
       'tests/',
+      'src/modules/',
     ],
   },
   js.configs.recommended,

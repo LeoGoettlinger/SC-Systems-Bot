@@ -1,1 +1,5 @@
+#!/usr/bin/env sh
+. "$(dirname -- "$0")/_/husky.sh"
+
+PATH="/home/samplecraft/.nvm/versions/node/v24.22.1/bin:$PATH"
 npx lint-staged

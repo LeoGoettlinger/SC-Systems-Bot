@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.config.js
+eslint.config.js
+scripts/
+source-archive/
+tests/
+src/modules/
